@@ -29,7 +29,6 @@ export class BookRepository implements IBookRepository {
 
   private mapRawToItem(raw: any): BookListItem {
     return {
-      publication_id: Number(raw.b_publication_id),
       publisher: raw.b_publisher,
       edition: raw.b_edition,
       cover_photo: raw.b_cover_photo ?? null,
@@ -48,7 +47,6 @@ export class BookRepository implements IBookRepository {
       .createQueryBuilder("b")
       .innerJoin("b.publication", "p")
       .select([
-        "b.publication_id as b_publication_id",
         "b.publisher as b_publisher",
         "b.edition as b_edition",
         "b.cover_photo as b_cover_photo",
@@ -68,8 +66,8 @@ export class BookRepository implements IBookRepository {
     take,
   }: PaginateParams): Promise<BookPaginateProperties> {
     const qb = this.baseQuery()
-      .orderBy("p.publication_date", "DESC")
-      .addOrderBy("p.title", "ASC")
+      .orderBy("p.id", "ASC")
+      .addOrderBy("p.publication_date", "ASC")
       .skip(skip)
       .take(take);
 
