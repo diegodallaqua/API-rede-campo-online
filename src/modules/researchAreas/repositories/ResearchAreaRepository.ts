@@ -32,7 +32,7 @@ export class ResearchAreaRepository implements IResearchAreaRepository {
 
     const [data, total] = await this.ormRepo.findAndCount({
       where,
-      order: { id: "ASC" },
+      order: { name: "ASC" },
       skip,
       take,
     });
