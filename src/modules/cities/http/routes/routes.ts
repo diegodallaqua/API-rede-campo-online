@@ -14,8 +14,6 @@ const listController = new ListCitiesController();
 const updateController = new UpdateCityController();
 const deleteController = new DeleteCityController();
 
-citiesRoutes.get("/", listController.handle);
-
 citiesRoutes.get(
   "/",
   celebrate({

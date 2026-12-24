@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { celebrate, Joi, Segments } from "celebrate";
 import { isAuthenticated } from "../../../../shared/infra/http/middlewares/isAuthenticated";
+import { httpUrl } from "../../../../shared/infra/http/validators/httpUrl";
 
 import { CreateBookController } from "../controllers/CreateBookController";
 import { ListBooksController } from "../controllers/ListBooksController";
@@ -36,9 +37,9 @@ booksRoutes.post(
       publication_id: Joi.number().integer().positive().required(),
       publisher: Joi.string().trim().min(2).max(255).required(),
       edition: Joi.string().trim().min(1).max(100).required(),
-      cover_photo: Joi.string().trim().max(255).optional().allow(null, ""),
+      cover_photo: httpUrl.optional().allow(null, ""),
       isbn: Joi.string().trim().min(1).max(50).required(),
-      book_url: Joi.string().trim().max(255).optional().allow(null, ""),
+      book_url: httpUrl.optional().allow(null, ""),
     }),
   }),
   createController.handle
@@ -53,9 +54,9 @@ booksRoutes.put(
     [Segments.BODY]: Joi.object({
       publisher: Joi.string().trim().min(2).max(255).required(),
       edition: Joi.string().trim().min(1).max(100).required(),
-      cover_photo: Joi.string().trim().max(255).optional().allow(null, ""),
+      cover_photo: httpUrl.optional().allow(null, ""),
       isbn: Joi.string().trim().min(1).max(50).required(),
-      book_url: Joi.string().trim().max(255).optional().allow(null, ""),
+      book_url: httpUrl.optional().allow(null, ""),
     }),
   }),
   updateController.handle

@@ -38,7 +38,7 @@ Alguns módulos são propositalmente parciais:
 
 - **Tabelas de junção** (`projectHasMembers`, `projectHasResearchAreas`, `publicationHasResearchAreas`, `newsHasResearchAreas`) possuem apenas `entities`, `repositories` e `container`. Não expõem rotas próprias: são manipuladas pelos casos de uso dos módulos principais.
 - **Tabelas de apoio somente leitura** (`memberRoles`, `projectTypes`, `contributorRoles`, `researchAreas`) expõem apenas `GET /`, já que os registros vêm do seed.
-- **`images`** não possui entidade nem repositório: o upload envia os arquivos ao Cloudflare R2 e devolve as URLs, sem gravar nada no banco. A URL escolhida é persistida pelo módulo de mídia correspondente (`projectMedia`, `eventMedia`, `newsMedia`).
+- **`images`** não possui entidade nem repositório próprios: o upload confere, pelos repositórios dos outros módulos, se o membro pode alterar o registro indicado, envia os arquivos ao Cloudflare R2 e devolve as URLs, sem gravar nada no banco. A URL escolhida é persistida pelo módulo de mídia correspondente (`projectMedia`, `eventMedia`, `newsMedia`).
 - **`sessions`** possui apenas a entidade `TokenBlacklist`; a autenticação lê os dados do membro pelo repositório do módulo `members`.
 
 ## Fluxo de uma requisição
@@ -59,7 +59,7 @@ modulo/http/routes ► isAuthenticated (quando aplicável) → celebrate (valida
    Controller ─────► container.resolve(UseCase)
       │
       ▼
-    UseCase ───────► regra de negócio → IRepository
+    UseCase ───────► permissão e regra de negócio → IRepository
       │
       ▼
    Repository ─────► TypeORM → MariaDB
@@ -72,7 +72,7 @@ modulo/http/routes ► isAuthenticated (quando aplicável) → celebrate (valida
 
 ### Inicialização
 
-- **`src/server.ts`**: ponto de entrada. Inicializa o `AppDataSource` e só então chama `app.listen`. Se a conexão com o banco falhar, o processo encerra com código 1 - o servidor nunca sobe sem banco.
+- **`src/server.ts`**: ponto de entrada. Confere as variáveis de ambiente (`src/config/env.ts`), inicializa o `AppDataSource` e só então chama `app.listen`. Se faltar configuração ou a conexão com o banco falhar, o processo encerra com código 1.
 - **`src/shared/infra/http/app.ts`**: monta a aplicação Express - `trust proxy`, `helmet`, `express.json` (limite de 1 MB), CORS, rate limit, o endpoint `/health`, as rotas e, por último, os handlers de erro.
 
 A ordem dos middlewares em `app.ts` é significativa: `errors()` do celebrate vem antes do `errorHandler` próprio, e ambos ficam depois de todas as rotas.
@@ -81,8 +81,9 @@ A ordem dos middlewares em `app.ts` é significativa: `errors()` do celebrate ve
 
 Localizados em `src/shared/infra/http/middlewares`:
 
-- **`isAuthenticated.ts`**: extrai o token do header `Authorization: Bearer <token>`, verifica a assinatura com o `JWT_SECRET`, confere se o hash SHA-256 do token está na tabela `token_blacklist` e injeta `req.user` com `id`, `role_id` e `organization_id`.
-- **`errorHandler.ts`**: handler global de erros. Trata erros do celebrate (400 com o detalhe de cada segmento), instâncias de `AppError` (status e código próprios) e erros inesperados (500, com `stack` apenas fora de produção).
+- **`isAuthenticated.ts`**: extrai o token do header `Authorization: Bearer <token>`, verifica a assinatura com o `JWT_SECRET`, confere se o hash SHA-256 do token está na tabela `token_blacklist` e preenche `req.user` com `id`, `role_id` e `organization_id`, lidos do banco. O mesmo arquivo exporta `identifyUser`, versão opcional para rotas públicas.
+- **`ensureFounder.ts`**: restringe a rota ao papel Fundador. Usado depois do `isAuthenticated`.
+- **`errorHandler.ts`**: handler global de erros. Trata erros do celebrate (400 com o detalhe de cada segmento), instâncias de `AppError` (status e código próprios) e erros inesperados (500, com os detalhes apenas no log do servidor).
 - **`upload.ts`**: fábrica de middleware de upload com Multer em memória. Aceita apenas JPEG, PNG e WebP, limita o arquivo a 10 MB e converte erros do Multer em `AppError`.
 
 ### Entidades
@@ -114,11 +115,15 @@ O projeto usa **TSyringe**:
 
 ### Validação
 
-A validação de entrada é feita com **celebrate/Joi**, declarada na própria definição da rota, por segmento (`BODY`, `QUERY`, `PARAMS`). Como roda antes do controller, os casos de uso podem assumir que os tipos e os limites de tamanho já foram verificados.
+A validação de entrada é feita com **celebrate/Joi**, declarada na própria definição da rota, por segmento (`BODY`, `QUERY`, `PARAMS`). Como roda antes do controller, os casos de uso podem assumir que os tipos e os limites de tamanho já foram verificados. Regras usadas por vários módulos ficam em `src/shared/infra/http/validators`, como a `httpUrl`, que aceita somente endereços `http` e `https`.
+
+### Autorização
+
+A regra de quem pode alterar cada registro fica em `src/shared/auth/permissions.ts`. O controller repassa o `req.user` ao caso de uso, que chama `ensureCanManage(user, ownerId)`: o papel Fundador altera qualquer registro; os demais, só os que criaram (coluna `created_by`). Veja [Sistema de Autenticação](sistema-de-autenticacao.md#autorização).
 
 ### Tratamento de Erros
 
-`AppError` (`src/shared/errors/AppError.ts`) carrega `message`, `statusCode` (padrão 400) e um `code` opcional, usado pelo front-end para distinguir situações (`TOKEN_MISSING`, `TOKEN_INVALID`, `INVALID_CREDENTIALS`, `INVALID_MIME_TYPE`, `FILE_TOO_LARGE`, ...).
+`AppError` (`src/shared/errors/AppError.ts`) carrega `message`, `statusCode` (padrão 400) e um `code` opcional, usado pelo front-end para distinguir situações (`TOKEN_MISSING`, `TOKEN_INVALID`, `INVALID_CREDENTIALS`, `FORBIDDEN`, `INVALID_MIME_TYPE`, `FILE_TOO_LARGE`, ...).
 
 ## Principais Tecnologias
 

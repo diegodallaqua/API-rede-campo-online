@@ -18,8 +18,8 @@ imagesRoutes.post(
   uploadMiddleware("file"),
   celebrate({
     [Segments.BODY]: Joi.object({
-      entityType: Joi.string().trim().valid("event", "news", "project", "book", "member").required(),
-      entityId: Joi.string().trim().min(1).max(36).required(),
+      entityType: Joi.string().trim().valid("event", "news", "project", "book", "member", "organization").required(),
+      entityId: Joi.number().integer().positive().required(),
     }),
   }),
   uploadController.handle

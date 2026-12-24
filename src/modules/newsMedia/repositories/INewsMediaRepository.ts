@@ -1,3 +1,5 @@
+import { NewsMedia } from "../entities/NewsMedia";
+
 export type NewsMediaListItem = {
   id: number;
   name: string;
@@ -40,8 +42,8 @@ export interface IUpdateNewsMediaDTO extends ICreateNewsMediaDTO {
 export interface INewsMediaRepository {
   create(data: ICreateNewsMediaDTO): Promise<void>;
   findAll(params: PaginateParams): Promise<NewsMediaPaginateProperties>;
+  findById(id: number): Promise<NewsMedia | null>;
   findByIdWithRelations(id: number): Promise<NewsMediaListItem | null>;
-  existsById(id: number): Promise<boolean>;
   update(data: IUpdateNewsMediaDTO): Promise<void>;
   delete(id: number): Promise<void>;
 }

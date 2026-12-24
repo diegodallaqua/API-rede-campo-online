@@ -5,6 +5,7 @@ import { IStatesRepository } from "../repositories/IStatesRepository";
 
 interface IRequest {
   name: string;
+  created_by: number;
 }
 
 @injectable()
@@ -14,7 +15,7 @@ export class CreateStateUseCase {
     private statesRepository: IStatesRepository
   ) {}
 
-  async execute({ name }: IRequest): Promise<State> {
+  async execute({ name, created_by }: IRequest): Promise<State> {
     const normalized = name.trim();
 
     const existing = await this.statesRepository.findByName(normalized);
@@ -22,6 +23,6 @@ export class CreateStateUseCase {
       throw new AppError("State already exists", 409, "STATE_ALREADY_EXISTS");
     }
 
-    return this.statesRepository.create({ name: normalized });
+    return this.statesRepository.create({ name: normalized, created_by });
   }
 }

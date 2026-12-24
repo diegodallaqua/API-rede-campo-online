@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { celebrate, Joi, Segments } from "celebrate";
 import { isAuthenticated } from "../../../../shared/infra/http/middlewares/isAuthenticated";
+import { httpUrl } from "../../../../shared/infra/http/validators/httpUrl";
 
 import { CreateProjectMediaController } from "../controllers/CreateProjectMediaController";
 import { ListProjectMediaController } from "../controllers/ListProjectMediaController";
@@ -35,7 +36,7 @@ projectMediaRoutes.post(
     [Segments.BODY]: Joi.object({
       project_id: Joi.number().integer().positive().required(),
       name: Joi.string().trim().min(2).max(180).required(),
-      media: Joi.string().trim().min(2).max(255).required(),
+      media: httpUrl.required(),
     }),
   }),
   createController.handle
@@ -50,7 +51,7 @@ projectMediaRoutes.put(
     [Segments.BODY]: Joi.object({
       project_id: Joi.number().integer().positive().required(),
       name: Joi.string().trim().min(2).max(180).required(),
-      media: Joi.string().trim().min(2).max(255).required(),
+      media: httpUrl.required(),
     }),
   }),
   updateController.handle

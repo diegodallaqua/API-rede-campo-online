@@ -8,11 +8,7 @@ export class UpdatePublicationContributorController {
     const current_author_order = Number(req.params.author_order);
 
     const useCase = container.resolve(UpdatePublicationContributorUseCase);
-    await useCase.execute({
-      publication_id,
-      current_author_order,
-      ...req.body,
-    });
+    await useCase.execute({ publication_id, current_author_order, ...req.body }, req.user!);
 
     return res.json({ message: "Publication contributor updated" });
   }

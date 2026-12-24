@@ -12,7 +12,6 @@
 | --- | --- |
 | **Código-fonte** | `src/` |
 | **Migrations (schema e dados iniciais)** | `src/shared/infra/typeorm/migrations` |
-| **Requisições de exemplo** | `src/teste.http` |
 | **Documentação** | `md/` |
 
 > Este projeto **não** possui scripts SQL avulsos: todo o schema e os dados iniciais são criados pelas migrations do TypeORM.
@@ -73,15 +72,15 @@
 
 - **SGBD:** MariaDB (driver `mariadb` do TypeORM; compatível com MySQL 8.0)
 - **Banco local padrão:** `db_rede_campo_online`
-- **Porta padrão no `.env.example`:** `3307` (a instalação padrão do MariaDB usa `3306` - confirme a porta do seu serviço)
+- **Porta no `.env.example`:** `3306`, a padrão do MariaDB - confirme a porta do seu serviço
 - **Schema:** criado exclusivamente por migrations. `synchronize` está desligado
 - **Dados iniciais:** inseridos pela migration `20260615000000-SeedInitialData.ts` - estados, cidades, áreas de pesquisa, tipos de projeto, papéis de membro, uma organização, um endereço e um membro administrador
 
 ### Credenciais de login
 
-O membro administrador criado pelo seed usa o e-mail `amatte@utfpr.edu.br`. A senha é armazenada apenas como hash bcrypt e **não** consta no repositório.
+O membro administrador criado pelo seed usa o e-mail `amatte@utfpr.edu.br` e vem **sem senha**: o login só funciona depois que uma for definida.
 
-Para definir uma senha nova:
+Para definir a senha:
 
 ```bash
 node -e "console.log(require('bcryptjs').hashSync('SUA_SENHA', 10))"

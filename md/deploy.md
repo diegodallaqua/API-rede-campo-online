@@ -138,7 +138,9 @@ Restrinja a leitura do arquivo:
 chmod 600 .env
 ```
 
-> `DB_PORT` acima é `3306`, a porta padrão de uma instalação nova. O padrão do projeto (`3307`) reflete o ambiente de desenvolvimento local. Confirme a porta real da VM.
+> `DB_PORT` acima é `3306`, a porta padrão de uma instalação nova. Confirme a porta real da VM.
+>
+> Todas as variáveis acima, exceto `PORT`, `JWT_EXPIRES_IN`, `RATE_LIMIT_*` e `TRUST_PROXY`, são obrigatórias em produção: se alguma faltar, a API não sobe e o log diz qual.
 
 ### 5. Compilar e migrar
 
@@ -151,6 +153,8 @@ npm run migration:run
 ```
 
 > Faça backup do banco antes de rodar migrations em produção.
+
+O membro administrador é criado sem senha. Defina uma antes de liberar o acesso, conforme [Instalação](instalacao.md#credenciais-iniciais).
 
 ### 6. Configurar o PM2
 
@@ -321,8 +325,8 @@ Para Apache, troque `python3-certbot-nginx` por `python3-certbot-apache` e `--ng
 
 ## Checklist de segurança para produção
 
-- [ ] `NODE_ENV=production` (desliga o log de SQL e a exposição do stack trace)
-- [ ] `JWT_SECRET` forte e diferente do usado em desenvolvimento
+- [ ] `NODE_ENV=production` (desliga o log de SQL e torna obrigatórias as variáveis de CORS e do R2)
+- [ ] `JWT_SECRET` aleatório e diferente do usado em desenvolvimento
 - [ ] `CORS_ORIGIN` com a lista explícita de domínios, nunca vazio
 - [ ] `TRUST_PROXY` igual ao número real de proxies
 - [ ] Usuário de banco dedicado, sem privilégios de administrador
@@ -331,7 +335,7 @@ Para Apache, troque `python3-certbot-nginx` por `python3-certbot-apache` e `--ng
 - [ ] HTTPS configurado
 - [ ] Rotação de logs do PM2 ativa - veja [Estrutura de Logs](estrutura-de-logs.md)
 - [ ] Rotina de backup do banco definida
-- [ ] Senha do membro administrador alterada em relação ao valor do seed
+- [ ] Senha do membro administrador definida (o seed o cria sem senha)
 
 ---
 

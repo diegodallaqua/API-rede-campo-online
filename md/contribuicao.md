@@ -4,10 +4,12 @@
 
 ## Padrões de Código
 
-- **TypeScript com tipagem forte.** O `tsconfig.json` usa `strict: true`. Evite `any`; quando for inevitável (ex.: `req.user`), isole o cast em um único ponto.
+- **TypeScript com tipagem forte.** O `tsconfig.json` usa `strict: true`. Evite `any`; quando for inevitável, isole o cast em um único ponto. O `req.user` já é tipado, em `src/@types/express.d.ts`.
 - **Siga a estrutura de módulos existente.** Um novo recurso não deve inventar uma organização própria - veja o passo a passo em [Estrutura do Projeto](estrutura-do-projeto.md).
 - **Regra de negócio fica no caso de uso.** Controllers apenas leem a requisição, resolvem o caso de uso pelo container e devolvem a resposta. Nada de consulta ao banco dentro do controller.
 - **Validação de entrada fica na rota**, com celebrate/Joi, declarada por segmento (`BODY`, `QUERY`, `PARAMS`).
+- **Permissão também é conferida no caso de uso.** Toda operação de escrita chama `ensureCanManage` logo depois de confirmar que o registro existe - veja [Autorização](sistema-de-autenticacao.md#autorização). Esconder um botão no front-end não protege a rota.
+- **Campo de URL usa o validador `httpUrl`** (`src/shared/infra/http/validators/httpUrl.ts`), que recusa endereços como `javascript:`.
 - **Erros esperados usam `AppError`**, sempre com status HTTP e um `code` estável - o front-end depende desse código.
 - **Alterações de schema são feitas por migration.** `synchronize` está desligado, e deve continuar assim.
 - **Nomes de arquivos, classes e rotas seguem as convenções** da tabela em [Estrutura do Projeto](estrutura-do-projeto.md).
@@ -64,7 +66,7 @@ chore(deps): atualiza typeorm para 0.3.28
 
 - `.env` e qualquer arquivo com credenciais reais
 - `node_modules/` e `dist/`
-- Tokens JWT válidos em arquivos de exemplo (atenção ao `src/teste.http`)
+- Senhas, hashes de senha e tokens JWT, inclusive em migrations e arquivos de exemplo
 - Dumps de banco com dados pessoais
 
 ---
@@ -117,6 +119,7 @@ chore(deps): atualiza typeorm para 0.3.28
 - Mantenha o padrão de nome `AAAAMMDDHHMMSS-Descricao.ts` - a ordem de execução depende do timestamp.
 - Implemente sempre o método `down`, para permitir o rollback.
 - Migrations de dados (seed) devem ser **idempotentes**: verifique se o registro já existe antes de inserir, como faz a `20260615000000-SeedInitialData.ts`.
+- **Nunca grave senha em migration**, nem em forma de hash: o arquivo fica público no histórico do repositório.
 
 ---
 
@@ -136,13 +139,11 @@ A versão atual está no campo `version` do `package.json`.
 
 Lista de melhorias já identificadas, úteis como ponto de partida para quem for contribuir:
 
-- **Rotas duplicadas.** Em `states/http/routes/routes.ts` e `cities/http/routes/routes.ts`, há dois `GET "/"` registrados. O primeiro, sem validação, atende todas as requisições e o segundo - com a validação Joi de `search`, `page` e `take` - nunca é alcançado. Basta remover o primeiro.
 - **ESLint e Prettier não configurados**, conforme descrito acima.
 - **Sem Swagger.** Os endpoints são documentados manualmente em [Documentação da API](documentacao-da-api.md).
 - **Sem testes automatizados.** Não há framework de testes no projeto. A injeção de dependências já deixa os casos de uso prontos para serem testados com repositórios mockados.
-- **Sem autorização por papel.** O `role_id` está no token e disponível em `req.user`, mas nenhuma rota o utiliza: qualquer membro autenticado pode executar qualquer escrita.
 - **Sem refresh token.** Expirado o token, é preciso refazer o login.
-- **Tokens de exemplo versionados.** O `src/teste.http` contém tokens JWT reais (já expirados). O ideal é substituí-los por um placeholder.
+- **Sem edição do próprio perfil.** Somente um Fundador altera os dados e a senha de um membro.
 
 ---
 

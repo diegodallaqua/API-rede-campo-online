@@ -8,6 +8,7 @@ type IRequest = {
   address_id: number;
   name: string;
   logo: string;
+  created_by: number;
 };
 
 @injectable()
@@ -20,7 +21,7 @@ export class CreateOrganizationUseCase {
     private addressRepository: IAddressRepository
   ) {}
 
-  async execute({ address_id, name, logo }: IRequest): Promise<Organization> {
+  async execute({ address_id, name, logo, created_by }: IRequest): Promise<Organization> {
     const address = await this.addressRepository.findById(address_id);
     if (!address) {
       throw new AppError("Address not found", 404, "ADDRESS_NOT_FOUND");
@@ -38,6 +39,7 @@ export class CreateOrganizationUseCase {
       address_id,
       name: normalizedName,
       logo: normalizedLogo,
+      created_by,
     });
   }
 }

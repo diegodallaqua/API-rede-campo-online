@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { IEventRepository } from "../repositories/IEventRepository";
 
 @injectable()
@@ -9,9 +10,11 @@ export class DeleteEventUseCase {
     private eventRepository: IEventRepository
   ) {}
 
-  async execute(id: number): Promise<void> {
-    const exists = await this.eventRepository.existsById(id);
-    if (!exists) throw new AppError("Event not found", 404, "EVENT_NOT_FOUND");
+  async execute(id: number, user: AuthenticatedUser): Promise<void> {
+    const event = await this.eventRepository.findById(id);
+    if (!event) throw new AppError("Event not found", 404, "EVENT_NOT_FOUND");
+
+    ensureCanManage(user, event.created_by);
     await this.eventRepository.delete(id);
   }
 }

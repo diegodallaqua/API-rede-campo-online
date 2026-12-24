@@ -16,6 +16,7 @@ type IRequest = {
   doi?: string | null;
   project_id?: number | null;
   research_area_ids?: number[];
+  created_by: number;
 };
 
 @injectable()
@@ -41,6 +42,7 @@ export class CreatePublicationUseCase {
     doi,
     project_id,
     research_area_ids = [],
+    created_by,
   }: IRequest): Promise<PublicationWithResearchAreas> {
     const parsedDate = new Date(publication_date);
     if (Number.isNaN(parsedDate.getTime())) {
@@ -99,6 +101,7 @@ export class CreatePublicationUseCase {
       publication_date,
       doi: normalizedDoi,
       project_id: normalizedProjectId,
+      created_by,
     });
 
     await this.publicationHasResearchAreasRepository.createMany(

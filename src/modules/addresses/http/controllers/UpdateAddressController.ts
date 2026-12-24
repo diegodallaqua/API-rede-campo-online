@@ -7,10 +7,7 @@ export class UpdateAddressController {
     const id = Number(req.params.id);
 
     const useCase = container.resolve(UpdateAddressUseCase);
-    const address = await useCase.execute({
-      id,
-      ...req.body,
-    });
+    const address = await useCase.execute({ id, ...req.body }, req.user!);
 
     return res.json(address);
   }

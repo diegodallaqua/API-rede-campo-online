@@ -6,7 +6,7 @@ export class UpdateProjectMediaController {
   async handle(req: Request, res: Response): Promise<Response> {
     const id = Number(req.params.id);
     const useCase = container.resolve(UpdateProjectMediaUseCase);
-    const updated = await useCase.execute({ id, ...req.body });
+    const updated = await useCase.execute({ id, ...req.body }, req.user!);
     return res.json(updated);
   }
 }

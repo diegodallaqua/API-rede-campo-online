@@ -24,9 +24,8 @@ export class NewsRepository implements INewsRepository {
     return { id: saved.id };
   }
 
-  async existsById(id: number): Promise<boolean> {
-    const count = await this.ormRepo.count({ where: { id } });
-    return count > 0;
+  async findById(id: number): Promise<News | null> {
+    return this.ormRepo.findOne({ where: { id } });
   }
 
   private mapRawToItem(raw: any): NewsListItem {
@@ -40,7 +39,6 @@ export class NewsRepository implements INewsRepository {
       member: {
         id: Number(raw.m_id),
         name: raw.m_name,
-        email: raw.m_email,
         member_role: { id: Number(raw.mr_id), name: raw.mr_name },
         organization: { id: Number(raw.o_id), name: raw.o_name },
         profile_picture: raw.m_profile_picture ?? null,
@@ -58,7 +56,6 @@ export class NewsRepository implements INewsRepository {
 
       "m.id as m_id",
       "m.name as m_name",
-      "m.email as m_email",
       "m.profile_picture as m_profile_picture",
 
       "mr.id as mr_id",

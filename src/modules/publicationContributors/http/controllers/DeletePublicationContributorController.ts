@@ -8,7 +8,7 @@ export class DeletePublicationContributorController {
     const author_order = Number(req.params.author_order);
 
     const useCase = container.resolve(DeletePublicationContributorUseCase);
-    await useCase.execute(publication_id, author_order);
+    await useCase.execute(publication_id, author_order, req.user!);
 
     return res.status(204).send();
   }

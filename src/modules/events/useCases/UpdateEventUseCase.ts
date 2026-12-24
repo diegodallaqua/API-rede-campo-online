@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { IUpdateEventDTO, IEventRepository } from "../repositories/IEventRepository";
 import { IAddressRepository } from "../../addresses/repositories/IAddressRepository";
 import { IProjectRepository } from "../../projects/repositories/IProjectRepository";
@@ -17,9 +18,11 @@ export class UpdateEventUseCase {
     private projectRepository: IProjectRepository
   ) {}
 
-  async execute(data: IUpdateEventDTO): Promise<void> {
-    const exists = await this.eventRepository.existsById(data.id);
-    if (!exists) throw new AppError("Event not found", 404, "EVENT_NOT_FOUND");
+  async execute(data: IUpdateEventDTO, user: AuthenticatedUser): Promise<void> {
+    const event = await this.eventRepository.findById(data.id);
+    if (!event) throw new AppError("Event not found", 404, "EVENT_NOT_FOUND");
+
+    ensureCanManage(user, event.created_by);
 
     const address = await this.addressRepository.findById(data.address_id);
     if (!address) throw new AppError("Address not found", 404, "ADDRESS_NOT_FOUND");

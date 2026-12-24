@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { celebrate, Joi, Segments } from "celebrate";
-import { isAuthenticated } from "../../../../shared/infra/http/middlewares/isAuthenticated";
+import { ensureFounder } from "../../../../shared/infra/http/middlewares/ensureFounder";
+import { identifyUser, isAuthenticated } from "../../../../shared/infra/http/middlewares/isAuthenticated";
+import { httpUrl } from "../../../../shared/infra/http/validators/httpUrl";
 
 import { CreateMemberController } from "../controllers/CreateMemberController";
 import { ListMembersController } from "../controllers/ListMembersController";
@@ -18,6 +20,7 @@ const cpfRegex = /^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/;
 
 membersRoutes.get(
   "/",
+  identifyUser,
   celebrate({
     [Segments.QUERY]: Joi.object({
       search: Joi.string().trim().min(1).max(180).optional(),
@@ -30,7 +33,7 @@ membersRoutes.get(
   listController.handle
 );
 
-membersRoutes.use(isAuthenticated);
+membersRoutes.use(isAuthenticated, ensureFounder);
 
 membersRoutes.post(
   "/",
@@ -41,11 +44,11 @@ membersRoutes.post(
       name: Joi.string().trim().min(2).max(160).required(),
       email: Joi.string().trim().email().max(180).required(),
       description: Joi.string().trim().min(2).max(2000).required(),
-      lattes_url: Joi.string().trim().max(255).optional().allow(null, ""),
-      linked_in_url: Joi.string().trim().max(255).optional().allow(null, ""),
-      instagram_url: Joi.string().trim().max(255).optional().allow(null, ""),
-      profile_picture: Joi.string().trim().max(255).optional().allow(null, ""),
-      password: Joi.string().min(8).max(100).optional().allow(null, ""),
+      lattes_url: httpUrl.optional().allow(null, ""),
+      linked_in_url: httpUrl.optional().allow(null, ""),
+      instagram_url: httpUrl.optional().allow(null, ""),
+      profile_picture: httpUrl.optional().allow(null, ""),
+      password: Joi.string().trim().min(8).max(100).optional().allow(null, ""),
     }),
   }),
   createController.handle
@@ -63,11 +66,11 @@ membersRoutes.put(
       name: Joi.string().trim().min(2).max(160).required(),
       email: Joi.string().trim().email().max(180).required(),
       description: Joi.string().trim().min(2).max(2000).required(),
-      lattes_url: Joi.string().trim().max(255).optional().allow(null, ""),
-      linked_in_url: Joi.string().trim().max(255).optional().allow(null, ""),
-      instagram_url: Joi.string().trim().max(255).optional().allow(null, ""),
-      profile_picture: Joi.string().trim().max(255).optional().allow(null, ""),
-      password: Joi.string().min(8).max(100).optional().allow(null, ""),
+      lattes_url: httpUrl.optional().allow(null, ""),
+      linked_in_url: httpUrl.optional().allow(null, ""),
+      instagram_url: httpUrl.optional().allow(null, ""),
+      profile_picture: httpUrl.optional().allow(null, ""),
+      password: Joi.string().trim().min(8).max(100).optional().allow(null, ""),
     }),
   }),
   updateController.handle

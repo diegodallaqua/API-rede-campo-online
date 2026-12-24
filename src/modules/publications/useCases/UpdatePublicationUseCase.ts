@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import {
   IPublicationRepository,
   PublicationWithProject,
@@ -35,20 +36,25 @@ export class UpdatePublicationUseCase {
     private projectRepository: IProjectRepository
   ) {}
 
-  async execute({
-    id,
-    title,
-    abstract,
-    publication_date,
-    doi,
-    project_id,
-    research_area_ids = [],
-  }: IRequest): Promise<PublicationWithProject> {
+  async execute(
+    {
+      id,
+      title,
+      abstract,
+      publication_date,
+      doi,
+      project_id,
+      research_area_ids = [],
+    }: IRequest,
+    user: AuthenticatedUser
+  ): Promise<PublicationWithProject> {
     const publication = await this.publicationRepository.findById(id);
 
     if (!publication) {
       throw new AppError("Publication not found", 404, "PUBLICATION_NOT_FOUND");
     }
+
+    ensureCanManage(user, publication.created_by);
 
     const parsedDate = new Date(publication_date);
     if (Number.isNaN(parsedDate.getTime())) {

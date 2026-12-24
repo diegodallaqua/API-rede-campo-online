@@ -7,10 +7,7 @@ export class UpdateAcademicWorkController {
     const publication_id = Number(req.params.publication_id);
 
     const useCase = container.resolve(UpdateAcademicWorkUseCase);
-    await useCase.execute({
-      publication_id,
-      ...req.body,
-    });
+    await useCase.execute({ publication_id, ...req.body }, req.user!);
 
     return res.json({ message: "Academic work updated" });
   }

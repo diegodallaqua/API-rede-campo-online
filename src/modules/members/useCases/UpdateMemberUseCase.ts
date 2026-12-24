@@ -35,11 +35,6 @@ export class UpdateMemberUseCase {
       throw new AppError("Email already in use", 409, "EMAIL_CONFLICT");
     }
 
-    const passwordHash =
-      data.password && data.password.trim().length >= 8
-        ? await hash(data.password.trim(), 10)
-        : null;
-
     await this.memberRepository.update({
       ...data,
       name: data.name.trim(),
@@ -49,7 +44,8 @@ export class UpdateMemberUseCase {
       linked_in_url: data.linked_in_url?.trim() ?? null,
       instagram_url: data.instagram_url?.trim() ?? null,
       profile_picture: data.profile_picture?.trim() ?? null,
-      password: passwordHash,
+      // Sem senha nova, undefined deixa a coluna como está
+      password: data.password ? await hash(data.password, 10) : undefined,
     });
   }
 }

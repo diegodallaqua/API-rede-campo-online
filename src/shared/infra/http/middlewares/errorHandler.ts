@@ -39,13 +39,10 @@ export function errorHandler(
     });
   }
 
-  // Erro inesperado
-  const isProd = process.env.NODE_ENV === "production";
-
+  // Erro inesperado: os detalhes ficam só no log do servidor
   console.error("[ErrorHandler]", err);
-  
+
   return res.status(500).json({
-    message: "Internal server error",
-    ...(isProd ? {} : { stack: err.stack })
+    message: "Internal server error"
   });
 }

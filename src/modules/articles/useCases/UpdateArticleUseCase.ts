@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { IArticleRepository, IUpdateArticleDTO } from "../repositories/IArticleRepository";
 import { IPublicationRepository } from "../../publications/repositories/IPublicationRepository";
 
@@ -13,11 +14,13 @@ export class UpdateArticleUseCase {
     private publicationRepository: IPublicationRepository
   ) {}
 
-  async execute(data: IUpdateArticleDTO): Promise<void> {
+  async execute(data: IUpdateArticleDTO, user: AuthenticatedUser): Promise<void> {
     const publication = await this.publicationRepository.findById(data.publication_id);
     if (!publication) {
       throw new AppError("Publication not found", 404, "PUBLICATION_NOT_FOUND");
     }
+
+    ensureCanManage(user, publication.created_by);
 
     const exists = await this.articleRepository.existsByPublicationId(data.publication_id);
     if (!exists) {

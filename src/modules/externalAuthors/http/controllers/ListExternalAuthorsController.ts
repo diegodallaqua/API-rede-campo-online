@@ -17,6 +17,7 @@ export class ListExternalAuthorsController {
       name,
       page,
       take,
+      show_email: Boolean(req.user),
     });
 
     return res.json(result);

@@ -7,6 +7,7 @@ import {
   Index,
 } from "typeorm";
 import { ProjectType } from "../../projectTypes/entities/ProjectType";
+import { Member } from "../../members/entities/Member";
 
 @Entity("project")
 @Index(["project_type_id"])
@@ -37,4 +38,10 @@ export class Project {
   @Column({ type: "date", nullable: true })
   end_date?: string | null;
 
+  @Column({ type: "int", nullable: true })
+  created_by!: number | null;
+
+  @ManyToOne(() => Member, { onDelete: "SET NULL", onUpdate: "CASCADE", nullable: true })
+  @JoinColumn({ name: "created_by" })
+  creator?: Member | null;
 }

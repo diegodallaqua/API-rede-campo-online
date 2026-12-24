@@ -6,6 +6,7 @@ import { ListEventsController } from "../controllers/ListEventsController";
 import { UpdateEventController } from "../controllers/UpdateEventController";
 import { DeleteEventController } from "../controllers/DeleteEventController";
 import { isAuthenticated } from "../../../../shared/infra/http/middlewares/isAuthenticated";
+import { httpUrl } from "../../../../shared/infra/http/validators/httpUrl";
 
 export const eventsRoutes = Router();
 
@@ -40,7 +41,7 @@ eventsRoutes.post(
       name: Joi.string().trim().min(2).max(180).required(),
       date: Joi.date().iso().required(), // ISO 8601
       description: Joi.string().trim().max(1000).optional().allow(null, ""),
-      registration_url: Joi.string().trim().max(255).optional().allow(null, ""),
+      registration_url: httpUrl.optional().allow(null, ""),
     }),
   }),
   createController.handle
@@ -58,7 +59,7 @@ eventsRoutes.put(
       name: Joi.string().trim().min(2).max(180).required(),
       date: Joi.date().iso().required(),
       description: Joi.string().trim().max(1000).optional().allow(null, ""),
-      registration_url: Joi.string().trim().max(255).optional().allow(null, ""),
+      registration_url: httpUrl.optional().allow(null, ""),
     }),
   }),
   updateController.handle

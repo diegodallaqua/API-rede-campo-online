@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { Organization } from "../entities/Organization";
 import { IOrganizationRepository } from "../repositories/IOrganizationRepository";
 import { IAddressRepository } from "../../addresses/repositories/IAddressRepository";
@@ -21,11 +22,16 @@ export class UpdateOrganizationUseCase {
     private addressRepository: IAddressRepository
   ) {}
 
-  async execute({ id, address_id, name, logo }: IRequest): Promise<Organization> {
+  async execute(
+    { id, address_id, name, logo }: IRequest,
+    user: AuthenticatedUser
+  ): Promise<Organization> {
     const existing = await this.organizationRepository.findById(id);
     if (!existing) {
       throw new AppError("Organization not found", 404, "ORG_NOT_FOUND");
     }
+
+    ensureCanManage(user, existing.created_by);
 
     const address = await this.addressRepository.findById(address_id);
     if (!address) {

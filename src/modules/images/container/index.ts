@@ -1,1 +1,1 @@
-// UploadImageUseCase has no injected dependencies - nothing to register.
+// UploadImageUseCase only uses repositories registered by other modules - nothing to register.

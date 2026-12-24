@@ -7,7 +7,7 @@ export class CreateCityController {
     const { state_id, name } = req.body;
 
     const useCase = container.resolve(CreateCityUseCase);
-    const city = await useCase.execute({ state_id, name });
+    const city = await useCase.execute({ state_id, name, created_by: req.user!.id });
 
     return res.status(201).json(city);
   }

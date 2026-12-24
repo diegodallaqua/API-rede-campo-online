@@ -17,14 +17,12 @@ export type PublicationContributorListItem = {
   member: {
     id: number;
     name: string;
-    email: string;
     profile_picture?: string | null;
   } | null;
 
   externalAuthor: {
     id: number;
     name: string;
-    email: string | null;
     orcid: string | null;
   } | null;
 };
@@ -66,7 +64,6 @@ export type PublicationContributorEmbedItem = {
   member: {
     id: number;
     name: string;
-    email: string;
     description: string;
     lattes_url: string | null;
     linked_in_url: string | null;
@@ -75,7 +72,7 @@ export type PublicationContributorEmbedItem = {
     member_role: { id: number; name: string };
     organization: { id: number; name: string; logo: string; address_id: number };
   } | null;
-  external_author: { id: number; name: string; email: string | null; orcid: string | null } | null;
+  external_author: { id: number; name: string; orcid: string | null } | null;
 };
 
 export interface IPublicationContributorRepository {

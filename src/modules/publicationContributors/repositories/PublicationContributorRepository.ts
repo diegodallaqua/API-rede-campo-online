@@ -109,7 +109,6 @@ export class PublicationContributorRepository
         ? {
             id: Number(raw.m_id),
             name: raw.m_name,
-            email: raw.m_email,
             profile_picture: raw.m_profile_picture ?? null,
           }
         : null,
@@ -118,7 +117,6 @@ export class PublicationContributorRepository
         ? {
             id: Number(raw.ea_id),
             name: raw.ea_name,
-            email: raw.ea_email ?? null,
             orcid: raw.ea_orcid ?? null,
           }
         : null,
@@ -146,12 +144,10 @@ export class PublicationContributorRepository
 
         "m.id as m_id",
         "m.name as m_name",
-        "m.email as m_email",
         "m.profile_picture as m_profile_picture",
 
         "ea.id as ea_id",
         "ea.name as ea_name",
-        "ea.email as ea_email",
         "ea.orcid as ea_orcid",
       ]);
   }
@@ -211,7 +207,6 @@ export class PublicationContributorRepository
         "cr.name as cr_name",
         "m.id as m_id",
         "m.name as m_name",
-        "m.email as m_email",
         "m.description as m_description",
         "m.lattes_url as m_lattes_url",
         "m.linked_in_url as m_linked_in_url",
@@ -225,7 +220,6 @@ export class PublicationContributorRepository
         "o.address_id as o_address_id",
         "ea.id as ea_id",
         "ea.name as ea_name",
-        "ea.email as ea_email",
         "ea.orcid as ea_orcid",
       ])
       .where("pc.publication_id = :publication_id", { publication_id })
@@ -239,7 +233,6 @@ export class PublicationContributorRepository
         ? {
             id: Number(raw.m_id),
             name: raw.m_name,
-            email: raw.m_email,
             description: raw.m_description,
             lattes_url: raw.m_lattes_url ?? null,
             linked_in_url: raw.m_linked_in_url ?? null,
@@ -258,7 +251,6 @@ export class PublicationContributorRepository
         ? {
             id: Number(raw.ea_id),
             name: raw.ea_name,
-            email: raw.ea_email ?? null,
             orcid: raw.ea_orcid ?? null,
           }
         : null,

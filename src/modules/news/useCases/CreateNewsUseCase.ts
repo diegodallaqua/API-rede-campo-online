@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, isFounder } from "../../../shared/auth/permissions";
 import { INewsRepository, NewsListItem } from "../repositories/INewsRepository";
 import { IMemberRepository } from "../../members/repositories/IMemberRepository";
 import { IResearchAreaRepository } from "../../researchAreas/repositories/IResearchAreaRepository";
@@ -30,15 +31,21 @@ export class CreateNewsUseCase {
     private newsHasResearchAreasRepository: INewsHasResearchAreasRepository
   ) {}
 
-  async execute({
-    member_id,
-    title,
-    description,
-    content,
-    publication_date,
-    research_area_ids = [],
-  }: IRequest): Promise<NewsListItem> {
-    const memberExists = await this.memberRepository.existsById(member_id);
+  async execute(
+    {
+      member_id,
+      title,
+      description,
+      content,
+      publication_date,
+      research_area_ids = [],
+    }: IRequest,
+    user: AuthenticatedUser
+  ): Promise<NewsListItem> {
+    // Só o Fundador publica em nome de outro membro
+    const authorId = isFounder(user) ? member_id : user.id;
+
+    const memberExists = await this.memberRepository.existsById(authorId);
     if (!memberExists) {
       throw new AppError("Member not found", 404, "MEMBER_NOT_FOUND");
     }
@@ -62,7 +69,7 @@ export class CreateNewsUseCase {
     }
 
     const createdNews = await this.newsRepository.create({
-      member_id,
+      member_id: authorId,
       title: title.trim(),
       description: description.trim(),
       content: content.trim(),

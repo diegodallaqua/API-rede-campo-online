@@ -50,7 +50,6 @@ export class ProjectHasMembersRepository
       .select([
         "m.id as m_id",
         "m.name as m_name",
-        "m.email as m_email",
         "m.description as m_description",
         "m.lattes_url as m_lattes_url",
         "m.linked_in_url as m_linked_in_url",
@@ -70,7 +69,6 @@ export class ProjectHasMembersRepository
     return rows.map((row) => ({
       id: Number(row.m_id),
       name: row.m_name,
-      email: row.m_email,
       description: row.m_description,
       lattes_url: row.m_lattes_url ?? null,
       linked_in_url: row.m_linked_in_url ?? null,

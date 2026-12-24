@@ -25,6 +25,7 @@ app.use(express.json({ limit: "1mb" }));
 
 // Sem CORS_ORIGIN definido, reflete a origem da requisição. Necessário porque
 // `credentials: true` é incompatível com `Access-Control-Allow-Origin: *`.
+// Em produção a variável é obrigatória (ver config/env.ts).
 const corsOrigin = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((s) => s.trim())
   : true;

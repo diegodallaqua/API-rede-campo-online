@@ -19,6 +19,7 @@ type IRequest = {
   end_date?: string | null;
   research_area_ids?: number[];
   member_ids?: number[];
+  created_by: number;
 };
 
 @injectable()
@@ -52,6 +53,7 @@ export class CreateProjectUseCase {
     end_date,
     research_area_ids = [],
     member_ids = [],
+    created_by,
   }: IRequest): Promise<ProjectListItem> {
     const type = await this.projectTypeRepository.findById(project_type_id);
     if (!type) {
@@ -97,6 +99,7 @@ export class CreateProjectUseCase {
       status,
       begin_date,
       end_date: end,
+      created_by,
     });
 
     await this.projectHasResearchAreasRepository.createMany(

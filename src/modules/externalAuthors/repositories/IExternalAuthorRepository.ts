@@ -1,12 +1,15 @@
 import { ExternalAuthor } from "../entities/ExternalAuthor";
 
+export type ExternalAuthorListItem = Pick<ExternalAuthor, "id" | "name" | "email" | "orcid">;
+
 export interface ICreateExternalAuthorDTO {
   name: string;
   email?: string | null;
   orcid?: string | null;
+  created_by: number;
 }
 
-export interface IUpdateExternalAuthorDTO extends ICreateExternalAuthorDTO {
+export interface IUpdateExternalAuthorDTO extends Omit<ICreateExternalAuthorDTO, "created_by"> {
   id: number;
 }
 
@@ -21,7 +24,7 @@ export type ExternalAuthorPaginateProperties = {
   per_page: number;
   total: number;
   current_page: number;
-  data: ExternalAuthor[];
+  data: ExternalAuthorListItem[];
 };
 
 export interface IExternalAuthorRepository {

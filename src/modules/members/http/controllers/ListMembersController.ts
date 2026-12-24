@@ -14,7 +14,14 @@ export class ListMembersController {
     const organization_id = req.query.organization_id !== undefined ? Number(req.query.organization_id) : undefined;
 
     const useCase = container.resolve(ListMembersUseCase);
-    const result = await useCase.execute({ search, page, take, member_role_id, organization_id });
+    const result = await useCase.execute({
+      search,
+      page,
+      take,
+      member_role_id,
+      organization_id,
+      show_email: Boolean(req.user),
+    });
 
     return res.json(result);
   }

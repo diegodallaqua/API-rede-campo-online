@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import {
   IProjectMediaRepository,
   ICreateProjectMediaDTO,
@@ -17,11 +18,13 @@ export class CreateProjectMediaUseCase {
     private projectRepository: IProjectRepository
   ) {}
 
-  async execute(data: ICreateProjectMediaDTO): Promise<ProjectMediaListItem> {
-    const existsProject = await this.projectRepository.existsById(data.project_id);
-    if (!existsProject) {
+  async execute(data: ICreateProjectMediaDTO, user: AuthenticatedUser): Promise<ProjectMediaListItem> {
+    const project = await this.projectRepository.findById(data.project_id);
+    if (!project) {
       throw new AppError("Project not found", 404, "PROJECT_NOT_FOUND");
     }
+
+    ensureCanManage(user, project.created_by);
 
     return this.projectMediaRepository.create({
       project_id: data.project_id,

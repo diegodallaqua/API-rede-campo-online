@@ -6,7 +6,6 @@ export interface ICreateProjectHasMemberDTO {
 export type ProjectMemberItem = {
   id: number;
   name: string;
-  email: string;
   description: string;
   lattes_url: string | null;
   linked_in_url: string | null;

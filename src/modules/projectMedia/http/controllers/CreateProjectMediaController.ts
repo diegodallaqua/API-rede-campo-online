@@ -5,7 +5,7 @@ import { CreateProjectMediaUseCase } from "../../useCases/CreateProjectMediaUseC
 export class CreateProjectMediaController {
   async handle(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(CreateProjectMediaUseCase);
-    const created = await useCase.execute(req.body);
+    const created = await useCase.execute(req.body, req.user!);
     return res.status(201).json(created);
   }
 }

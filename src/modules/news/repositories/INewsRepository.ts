@@ -1,3 +1,5 @@
+import { News } from "../entities/News";
+
 export type NewsListItem = {
   id: number;
   title: string;
@@ -8,7 +10,6 @@ export type NewsListItem = {
   member: {
     id: number;
     name: string;
-    email: string;
     member_role: { id: number; name: string };
     profile_picture?: string | null;
     organization: { id: number; name: string };
@@ -49,8 +50,8 @@ export interface IUpdateNewsDTO extends ICreateNewsDTO {
 export interface INewsRepository {
   create(data: ICreateNewsDTO): Promise<{ id: number }>;
   findAll(params: PaginateParams): Promise<NewsPaginateProperties>;
+  findById(id: number): Promise<News | null>;
   findByIdWithRelations(id: number): Promise<NewsListItem | null>;
-  existsById(id: number): Promise<boolean>;
   update(data: IUpdateNewsDTO): Promise<void>;
   delete(id: number): Promise<void>;
 }

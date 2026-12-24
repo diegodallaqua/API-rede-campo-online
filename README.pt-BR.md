@@ -13,7 +13,7 @@ Consulte para detalhes completos:
 >- [Como Executar](md/como-executar.md): Execução em dev e produção, scripts npm
 >- [Arquitetura do Projeto](md/arquitetura-do-projeto.md): Padrão modular, DDD, Clean Architecture
 >- [Estrutura do Projeto](md/estrutura-do-projeto.md): Estrutura de diretórios e arquivos
->- [Sistema de Autenticação](md/sistema-de-autenticacao.md): JWT, blacklist de tokens, senhas
+>- [Sistema de Autenticação](md/sistema-de-autenticacao.md): JWT, permissões, blacklist de tokens, senhas
 >- [Documentação da API](md/documentacao-da-api.md): Referência dos endpoints
 >- [Erros comuns](md/erros.md): Troubleshooting
 >- [Estrutura de Logs](md/estrutura-de-logs.md): Logs, PM2, boas práticas
@@ -28,6 +28,7 @@ Consulte para detalhes completos:
 - **TypeScript**: Tipagem forte (`strict`) e manutenção facilitada
 - **MariaDB/MySQL**: Persistência relacional, schema versionado por migrations
 - **JWT Authentication**: Tokens de acesso com blacklist no logout
+- **Autorização por papel e por dono**: O Fundador administra tudo; os demais membros alteram só o que criaram
 - **TSyringe**: Injeção de dependências
 - **Celebrate/Joi**: Validação declarada nas rotas
 - **Cloudflare R2**: Armazenamento de imagens, com variantes WebP geradas pelo Sharp
@@ -70,6 +71,8 @@ Consulte para detalhes completos:
    npm run migration:run
    ```
 
+   O administrador é criado sem senha. Defina uma conforme [Credenciais iniciais](md/instalacao.md#credenciais-iniciais).
+
 5. **Execute em desenvolvimento:**
 
    ```bash
@@ -98,7 +101,7 @@ A API expõe um health check em `GET /health` e os seguintes recursos:
 - `/academic-work-types` - tipos de trabalho acadêmico (somente leitura)
 - `/images` - upload de imagens (Cloudflare R2)
 
-Em regra, a leitura é pública e a escrita exige autenticação via JWT (`Authorization: Bearer <token>`). As exceções e os parâmetros de cada endpoint estão em [Documentação da API](md/documentacao-da-api.md).
+Em regra, a leitura é pública e a escrita exige autenticação via JWT (`Authorization: Bearer <token>`). Um membro só edita e exclui o que criou, exceto o Fundador, que administra todos os registros e os próprios membros. As exceções e os parâmetros de cada endpoint estão em [Documentação da API](md/documentacao-da-api.md).
 
 ---
 

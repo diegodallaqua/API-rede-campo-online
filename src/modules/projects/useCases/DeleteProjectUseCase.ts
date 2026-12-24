@@ -1,25 +1,22 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { IProjectRepository } from "../repositories/IProjectRepository";
-import { IProjectHasMembersRepository } from "../../projectHasMembers/repositories/IProjectHasMembersRepository";
-import { IProjectHasResearchAreasRepository } from "../../projectHasResearchAreas/repositories/IProjectHasResearchAreaRepository";
 
 @injectable()
 export class DeleteProjectUseCase {
   constructor(
     @inject("ProjectRepository")
-    private projectRepository: IProjectRepository,
-    @inject("ProjectHasMembersRepository")
-    private projectHasMembersRepository: IProjectHasMembersRepository,
-    @inject("ProjectHasResearchAreasRepository")
-    private projectHasResearchAreasRepository: IProjectHasResearchAreasRepository
+    private projectRepository: IProjectRepository
   ) {}
 
-  async execute(id: number): Promise<void> {
-    const exists = await this.projectRepository.existsById(id);
-    if (!exists) throw new AppError("Project not found", 404, "PROJECT_NOT_FOUND");
-    await this.projectHasMembersRepository.deleteByProjectId(id);
-    await this.projectHasResearchAreasRepository.deleteByProjectId(id);
+  async execute(id: number, user: AuthenticatedUser): Promise<void> {
+    const project = await this.projectRepository.findById(id);
+    if (!project) throw new AppError("Project not found", 404, "PROJECT_NOT_FOUND");
+
+    ensureCanManage(user, project.created_by);
+
+    // Os vínculos com membros e áreas saem junto, por ON DELETE CASCADE
     await this.projectRepository.delete(id);
   }
 }

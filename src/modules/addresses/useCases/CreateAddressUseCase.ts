@@ -1,7 +1,7 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
 import { Address } from "../entities/Address";
-import { IAddressRepository } from "../repositories/IAddressRepository";
+import { IAddressRepository, ICreateAddressDTO } from "../repositories/IAddressRepository";
 import { ICityRepository } from "../../cities/repositories/ICityRepository";
 
 @injectable()
@@ -14,7 +14,7 @@ export class CreateAddressUseCase {
     private citiesRepository: ICityRepository
   ) {}
 
-  async execute(data: any): Promise<Address> {
+  async execute(data: ICreateAddressDTO): Promise<Address> {
     const city = await this.citiesRepository.findById(data.city_id);
     if (!city) {
       throw new AppError("City not found", 404);

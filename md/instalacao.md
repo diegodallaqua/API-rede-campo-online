@@ -47,12 +47,14 @@ Antes de executar o projeto, certifique-se de ter instalado:
    | `NODE_ENV` | `development` |
    | `PORT` | `3333` |
    | `DB_HOST` | `localhost` |
-   | `DB_PORT` | `3307` (a instalação padrão do MariaDB/MySQL usa `3306`) |
+   | `DB_PORT` | `3306`, a porta padrão do MariaDB/MySQL |
    | `DB_USER` | `root` |
    | `DB_NAME` | `db_rede_campo_online` |
    | `DB_PASS` | senha do seu MariaDB local |
-   | `JWT_SECRET` | qualquer string longa e aleatória |
+   | `JWT_SECRET` | texto aleatório com pelo menos 32 caracteres |
    | `TRUST_PROXY` | `0` |
+
+   > As variáveis de banco e o `JWT_SECRET` são obrigatórios: sem eles, a API não sobe.
 
 4. **Crie o banco de dados vazio:**
 
@@ -68,15 +70,17 @@ Antes de executar o projeto, certifique-se de ter instalado:
    npm run migration:run
    ```
 
-   As migrations criam todo o schema e, na última delas (`SeedInitialData`), inserem os dados iniciais: estados, cidades, áreas de pesquisa, tipos de projeto, papéis de membro, uma organização, um endereço e um membro administrador.
+   As migrations criam todo o schema e inserem os dados iniciais: estados, cidades, áreas de pesquisa, tipos de projeto, papéis de membro, uma organização, um endereço e um membro administrador, ainda **sem senha**.
 
-6. **Rode o servidor:**
+6. **Defina a senha do administrador**, conforme [Credenciais iniciais](#credenciais-iniciais).
+
+7. **Rode o servidor:**
 
    ```bash
    npm run dev
    ```
 
-7. **Verifique se subiu:**
+8. **Verifique se subiu:**
 
    ```bash
    curl http://192.168.0.131:3333/health
@@ -88,27 +92,29 @@ Antes de executar o projeto, certifique-se de ter instalado:
 
 ## Credenciais iniciais
 
-O membro administrador é criado pela migration `20260615000000-SeedInitialData.ts` com a senha já em hash bcrypt. O e-mail cadastrado é `amatte@utfpr.edu.br`.
+O membro administrador é criado pela migration `20260615000000-SeedInitialData.ts` com o papel `Fundador` e **sem senha**, e por isso não consegue fazer login até que você defina uma. O e-mail cadastrado é `amatte@utfpr.edu.br`.
 
-> A senha em texto plano **não** fica registrada no repositório. Se você não a possui, gere um novo hash e atualize o registro:
->
-> ```bash
-> node -e "console.log(require('bcryptjs').hashSync('SUA_SENHA', 10))"
-> ```
->
-> ```sql
-> UPDATE member SET password = '<hash_gerado>' WHERE id = 6;
-> ```
+Gere o hash da senha escolhida (de 8 a 100 caracteres):
+
+```bash
+node -e "console.log(require('bcryptjs').hashSync('SUA_SENHA', 10))"
+```
+
+E grave-o no banco:
+
+```sql
+UPDATE member SET password = '<hash_gerado>' WHERE id = 6;
+```
+
+> Versões antigas do seed traziam uma senha padrão, que se tornou pública com o histórico do repositório. A migration `20261223010000-DisableSeededAdminPassword.ts` apaga essa senha dos bancos que ainda a usam: nesse caso, repita os passos acima. Quem já tinha trocado a senha não é afetado.
 
 Autentique-se em `POST /sessions` para obter o token JWT. Veja [Sistema de Autenticação](sistema-de-autenticacao.md).
 
 ---
 
-## Arquivo de requisições de exemplo
+## Requisições de teste
 
-O arquivo [`src/teste.http`](../src/teste.http) contém requisições prontas (login, logout, upload de imagem, CRUDs) apontadas para o ambiente local. Ele pode ser executado pela extensão **REST Client** do VS Code.
-
-> Confira a porta usada no `teste.http`: ela precisa ser a mesma definida em `PORT` no seu `.env`.
+Para testar a API localmente, você pode criar um arquivo `.http` e executá-lo pela extensão **REST Client** do VS Code. Arquivos `*.http` ficam fora do controle de versão (`.gitignore`), porque costumam guardar senhas e tokens.
 
 Para os detalhes de cada variável de ambiente, veja [Configuração](configuracao.md).
 

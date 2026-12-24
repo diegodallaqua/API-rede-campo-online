@@ -2,6 +2,7 @@ import { State } from "../entities/State";
 
 export type ICreateStateDTO = {
   name: string;
+  created_by: number;
 };
 
 export interface IUpdateStateDTO {

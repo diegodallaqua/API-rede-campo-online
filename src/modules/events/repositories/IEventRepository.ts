@@ -1,3 +1,5 @@
+import { Event } from "../entities/Event";
+
 export type EventListItem = {
   id: number;
   name: string;
@@ -60,9 +62,10 @@ export interface ICreateEventDTO {
   date: string;
   description?: string | null;
   registration_url?: string | null;
+  created_by: number;
 }
 
-export interface IUpdateEventDTO extends ICreateEventDTO {
+export interface IUpdateEventDTO extends Omit<ICreateEventDTO, "created_by"> {
   id: number;
 }
 
@@ -74,13 +77,14 @@ export interface IEventRepository {
     date: Date;
     description?: string | null;
     registration_url?: string | null;
+    created_by: number;
   }): Promise<number>;
 
   findAll(params: PaginateParams): Promise<EventsPaginateProperties>;
 
-  findByIdWithRelations(id: number): Promise<EventListItem | null>;
+  findById(id: number): Promise<Event | null>;
 
-  existsById(id: number): Promise<boolean>;
+  findByIdWithRelations(id: number): Promise<EventListItem | null>;
 
   update(data: {
     id: number;

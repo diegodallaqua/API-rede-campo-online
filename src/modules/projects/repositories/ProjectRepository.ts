@@ -24,6 +24,10 @@ export class ProjectRepository implements IProjectRepository {
     return { id: saved.id };
   }
 
+  async findById(id: number): Promise<Project | null> {
+    return this.ormRepo.findOne({ where: { id } });
+  }
+
   async existsById(id: number): Promise<boolean> {
     const count = await this.ormRepo.count({ where: { id } });
     return count > 0;

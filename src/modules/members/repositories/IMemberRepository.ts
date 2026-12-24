@@ -10,7 +10,7 @@ export type PaginateParams = {
 export type MemberListItem = {
   id: number;
   name: string;
-  email: string;
+  email?: string; // só para quem está logado
   description: string;
   lattes_url: string | null;
   linked_in_url: string | null;

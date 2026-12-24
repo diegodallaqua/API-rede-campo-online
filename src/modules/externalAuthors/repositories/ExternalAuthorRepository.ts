@@ -32,6 +32,7 @@ export class ExternalAuthorRepository implements IExternalAuthorRepository {
       : {};
 
     const [data, total] = await this.ormRepo.findAndCount({
+      select: { id: true, name: true, email: true, orcid: true },
       where,
       order: {
         name: "ASC",

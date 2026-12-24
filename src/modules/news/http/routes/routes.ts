@@ -16,6 +16,10 @@ const deleteController = new DeleteNewsController();
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
+// Texto puro: o front-end exibe o conteúdo como texto, sem interpretar HTML.
+// O limite é o da coluna TEXT, contado em bytes.
+const newsContent = Joi.string().trim().min(2).max(65535, "utf8");
+
 newsRoutes.get(
   "/",
   celebrate({
@@ -37,7 +41,7 @@ newsRoutes.post(
       member_id: Joi.number().integer().positive().required(),
       title: Joi.string().trim().min(2).max(180).required(),
       description: Joi.string().trim().min(2).max(1000).required(),
-      content: Joi.string().trim().min(2).required(),
+      content: newsContent.required(),
       publication_date: Joi.string().pattern(isoDate).required(),
       research_area_ids: Joi.array()
         .items(Joi.number().integer().positive())
@@ -58,7 +62,7 @@ newsRoutes.put(
       member_id: Joi.number().integer().positive().required(),
       title: Joi.string().trim().min(2).max(180).required(),
       description: Joi.string().trim().min(2).max(1000).required(),
-      content: Joi.string().trim().min(2).required(),
+      content: newsContent.required(),
       publication_date: Joi.string().pattern(isoDate).required(),
       research_area_ids: Joi.array()
         .items(Joi.number().integer().positive())

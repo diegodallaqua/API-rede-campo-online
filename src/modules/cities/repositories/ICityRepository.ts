@@ -13,6 +13,7 @@ export type CityListItem = {
 export interface ICreateCityDTO {
   state_id: number;
   name: string;
+  created_by: number;
 }
 
 export interface IUpdateCityDTO {
