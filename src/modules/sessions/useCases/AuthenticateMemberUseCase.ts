@@ -3,6 +3,7 @@ import { compare } from "bcryptjs";
 import { sign } from "jsonwebtoken";
 
 import { AppError } from "../../../shared/errors/AppError";
+import { passwordFingerprint } from "../../../shared/auth/passwordFingerprint";
 import { IMemberRepository } from "../../members/repositories/IMemberRepository";
 import { authConfig } from "../../../config/auth";
 
@@ -44,10 +45,7 @@ export class AuthenticateMemberUseCase {
     }
 
     const token = sign(
-      {
-        role_id: member.member_role.id,
-        organization_id: member.organization.id,
-      },
+      { password_fingerprint: passwordFingerprint(member.password) },
       authConfig.jwt.secret,
       {
         subject: String(member.id),
