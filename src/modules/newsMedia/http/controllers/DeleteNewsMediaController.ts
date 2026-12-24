@@ -7,7 +7,7 @@ export class DeleteNewsMediaController {
     const id = Number(req.params.id);
 
     const useCase = container.resolve(DeleteNewsMediaUseCase);
-    await useCase.execute(id);
+    await useCase.execute(id, req.user!);
 
     return res.status(204).send();
   }

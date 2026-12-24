@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { INewsMediaRepository, ICreateNewsMediaDTO } from "../repositories/INewsMediaRepository";
 import { INewsRepository } from "../../news/repositories/INewsRepository";
 
@@ -13,12 +14,14 @@ export class CreateNewsMediaUseCase {
     private newsRepository: INewsRepository
   ) {}
 
-  async execute(data: ICreateNewsMediaDTO): Promise<void> {
-    const newsExists = await this.newsRepository.existsById(data.news_id);
+  async execute(data: ICreateNewsMediaDTO, user: AuthenticatedUser): Promise<void> {
+    const news = await this.newsRepository.findById(data.news_id);
 
-    if (!newsExists) {
+    if (!news) {
       throw new AppError("News not found", 404, "NEWS_NOT_FOUND");
     }
+
+    ensureCanManage(user, news.member_id);
 
     await this.newsMediaRepository.create({
       news_id: data.news_id,

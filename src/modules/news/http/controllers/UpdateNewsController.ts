@@ -7,10 +7,7 @@ export class UpdateNewsController {
     const id = Number(req.params.id);
 
     const useCase = container.resolve(UpdateNewsUseCase);
-    await useCase.execute({
-      id,
-      ...req.body,
-    });
+    await useCase.execute({ id, ...req.body }, req.user!);
 
     return res.json({ message: "News updated" });
   }

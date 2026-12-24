@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage, isFounder } from "../../../shared/auth/permissions";
 import { INewsRepository } from "../repositories/INewsRepository";
 import { IMemberRepository } from "../../members/repositories/IMemberRepository";
 import { IResearchAreaRepository } from "../../researchAreas/repositories/IResearchAreaRepository";
@@ -31,21 +32,29 @@ export class UpdateNewsUseCase {
     private newsHasResearchAreasRepository: INewsHasResearchAreasRepository
   ) {}
 
-  async execute({
-    id,
-    member_id,
-    title,
-    description,
-    content,
-    publication_date,
-    research_area_ids = [],
-  }: IRequest): Promise<void> {
-    const exists = await this.newsRepository.existsById(id);
-    if (!exists) {
+  async execute(
+    {
+      id,
+      member_id,
+      title,
+      description,
+      content,
+      publication_date,
+      research_area_ids = [],
+    }: IRequest,
+    user: AuthenticatedUser
+  ): Promise<void> {
+    const news = await this.newsRepository.findById(id);
+    if (!news) {
       throw new AppError("News not found", 404, "NEWS_NOT_FOUND");
     }
 
-    const memberExists = await this.memberRepository.existsById(member_id);
+    ensureCanManage(user, news.member_id);
+
+    // Só o Fundador troca o autor
+    const authorId = isFounder(user) ? member_id : news.member_id;
+
+    const memberExists = await this.memberRepository.existsById(authorId);
     if (!memberExists) {
       throw new AppError("Member not found", 404, "MEMBER_NOT_FOUND");
     }
@@ -70,7 +79,7 @@ export class UpdateNewsUseCase {
 
     await this.newsRepository.update({
       id,
-      member_id,
+      member_id: authorId,
       title: title.trim(),
       description: description.trim(),
       content: content.trim(),
