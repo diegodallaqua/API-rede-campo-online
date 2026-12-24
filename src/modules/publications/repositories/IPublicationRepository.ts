@@ -7,9 +7,10 @@ export interface ICreatePublicationDTO {
   publication_date: string;
   doi?: string | null;
   project_id?: number | null;
+  created_by: number;
 }
 
-export interface IUpdatePublicationDTO extends ICreatePublicationDTO {
+export interface IUpdatePublicationDTO extends Omit<ICreatePublicationDTO, "created_by"> {
   id: number;
 }
 

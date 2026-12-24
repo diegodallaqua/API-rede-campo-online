@@ -5,7 +5,7 @@ import { CreatePublicationUseCase } from "../../useCases/CreatePublicationUseCas
 export class CreatePublicationController {
   async handle(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(CreatePublicationUseCase);
-    const publication = await useCase.execute(req.body);
+    const publication = await useCase.execute({ ...req.body, created_by: req.user!.id });
 
     return res.status(201).json(publication);
   }

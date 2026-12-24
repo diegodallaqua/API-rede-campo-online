@@ -7,7 +7,7 @@ export class DeletePublicationController {
     const id = Number(req.params.id);
 
     const useCase = container.resolve(DeletePublicationUseCase);
-    await useCase.execute(id);
+    await useCase.execute(id, req.user!);
 
     return res.status(204).send();
   }

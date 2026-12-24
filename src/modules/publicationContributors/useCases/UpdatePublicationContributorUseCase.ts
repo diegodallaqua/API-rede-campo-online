@@ -1,9 +1,11 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import {
   IPublicationContributorRepository,
   IUpdatePublicationContributorDTO,
 } from "../repositories/IPublicationContributorRepository";
+import { IPublicationRepository } from "../../publications/repositories/IPublicationRepository";
 import { IMemberRepository } from "../../members/repositories/IMemberRepository";
 import { IExternalAuthorRepository } from "../../externalAuthors/repositories/IExternalAuthorRepository";
 import { IContributorRoleRepository } from "../../contributorRoles/repositories/IContributorRoleRepository";
@@ -13,6 +15,9 @@ export class UpdatePublicationContributorUseCase {
   constructor(
     @inject("PublicationContributorRepository")
     private publicationContributorRepository: IPublicationContributorRepository,
+
+    @inject("PublicationRepository")
+    private publicationRepository: IPublicationRepository,
 
     @inject("MemberRepository")
     private memberRepository: IMemberRepository,
@@ -24,7 +29,14 @@ export class UpdatePublicationContributorUseCase {
     private contributorRoleRepository: IContributorRoleRepository
   ) {}
 
-  async execute(data: IUpdatePublicationContributorDTO): Promise<void> {
+  async execute(data: IUpdatePublicationContributorDTO, user: AuthenticatedUser): Promise<void> {
+    const publication = await this.publicationRepository.findById(data.publication_id);
+    if (!publication) {
+      throw new AppError("Publication not found", 404, "PUBLICATION_NOT_FOUND");
+    }
+
+    ensureCanManage(user, publication.created_by);
+
     const current = await this.publicationContributorRepository.findByPublicationAndAuthorOrder(
       data.publication_id,
       data.current_author_order

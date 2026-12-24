@@ -6,6 +6,7 @@ type IRequest = {
   name: string;
   email?: string | null;
   orcid?: string | null;
+  created_by: number;
 };
 
 @injectable()
@@ -19,11 +20,13 @@ export class CreateExternalAuthorUseCase {
     name,
     email,
     orcid,
+    created_by,
   }: IRequest): Promise<ExternalAuthor> {
     return this.externalAuthorRepository.create({
       name: name.trim(),
       email: email?.trim() || null,
       orcid: orcid?.trim() || null,
+      created_by,
     });
   }
 }

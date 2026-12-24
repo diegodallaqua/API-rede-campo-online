@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import {
   IBookChapterRepository,
   ICreateBookChapterDTO,
@@ -20,11 +21,13 @@ export class CreateBookChapterUseCase {
     private bookRepository: IBookRepository
   ) {}
 
-  async execute(data: ICreateBookChapterDTO): Promise<void> {
+  async execute(data: ICreateBookChapterDTO, user: AuthenticatedUser): Promise<void> {
     const publication = await this.publicationRepository.findById(data.publication_id);
     if (!publication) {
       throw new AppError("Publication not found", 404, "PUBLICATION_NOT_FOUND");
     }
+
+    ensureCanManage(user, publication.created_by);
 
     if (data.book_id) {
       const bookExists = await this.bookRepository.existsByPublicationId(data.book_id);

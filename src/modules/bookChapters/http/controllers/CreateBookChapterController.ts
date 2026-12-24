@@ -5,7 +5,7 @@ import { CreateBookChapterUseCase } from "../../useCases/CreateBookChapterUseCas
 export class CreateBookChapterController {
   async handle(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(CreateBookChapterUseCase);
-    await useCase.execute(req.body);
+    await useCase.execute(req.body, req.user!);
 
     return res.status(201).json({ message: "Book chapter created" });
   }

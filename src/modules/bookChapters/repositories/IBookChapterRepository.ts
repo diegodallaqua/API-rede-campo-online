@@ -39,8 +39,8 @@ export type BookChapterResearchAreaItem = {
 export type BookChapterContributorItem = {
   author_order: number;
   contributor_role: { id: number; name: string };
-  member: { id: number; name: string; email: string } | null;
-  external_author: { id: number; name: string; email: string | null; orcid: string | null } | null;
+  member: { id: number; name: string } | null;
+  external_author: { id: number; name: string; orcid: string | null } | null;
 };
 
 export type BookChapterListItemEnriched = {

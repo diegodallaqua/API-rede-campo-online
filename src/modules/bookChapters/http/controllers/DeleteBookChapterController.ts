@@ -7,7 +7,7 @@ export class DeleteBookChapterController {
     const publication_id = Number(req.params.publication_id);
 
     const useCase = container.resolve(DeleteBookChapterUseCase);
-    await useCase.execute(publication_id);
+    await useCase.execute(publication_id, req.user!);
 
     return res.status(204).send();
   }

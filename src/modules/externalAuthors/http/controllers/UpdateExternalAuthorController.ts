@@ -7,10 +7,7 @@ export class UpdateExternalAuthorController {
     const id = Number(req.params.id);
 
     const useCase = container.resolve(UpdateExternalAuthorUseCase);
-    const externalAuthor = await useCase.execute({
-      id,
-      ...req.body,
-    });
+    const externalAuthor = await useCase.execute({ id, ...req.body }, req.user!);
 
     return res.json(externalAuthor);
   }

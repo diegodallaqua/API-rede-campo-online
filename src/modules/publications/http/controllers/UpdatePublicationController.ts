@@ -7,10 +7,7 @@ export class UpdatePublicationController {
     const id = Number(req.params.id);
 
     const useCase = container.resolve(UpdatePublicationUseCase);
-    const publication = await useCase.execute({
-      id,
-      ...req.body,
-    });
+    const publication = await useCase.execute({ id, ...req.body }, req.user!);
 
     return res.json(publication);
   }

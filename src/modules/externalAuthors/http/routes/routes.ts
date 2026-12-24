@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { celebrate, Joi, Segments } from "celebrate";
-import { isAuthenticated } from "../../../../shared/infra/http/middlewares/isAuthenticated";
+import { identifyUser, isAuthenticated } from "../../../../shared/infra/http/middlewares/isAuthenticated";
 
 import { CreateExternalAuthorController } from "../controllers/CreateExternalAuthorController";
 import { ListExternalAuthorsController } from "../controllers/ListExternalAuthorsController";
@@ -17,6 +17,7 @@ const deleteController = new DeleteExternalAuthorController();
 
 externalAuthorsRoutes.get(
   "/",
+  identifyUser,
   celebrate({
     [Segments.QUERY]: Joi.object({
       name: Joi.string().trim().min(1).max(180).optional(),
