@@ -321,7 +321,7 @@ export class SeedInitialData20260615000000 implements MigrationInterface {
           "http://lattes.cnpq.br/4891738079879327",
           null,
           "https://pub-06ce1715ceb246d8a6cc8501edb72f89.r2.dev/member/1/53107951-97d4-4ca7-b5ca-70078016a430-large.webp",
-          "HASH_REMOVIDO",
+          null, // sem senha: definida após a instalação (ver md/instalacao.md)
         ]
       );
     }
