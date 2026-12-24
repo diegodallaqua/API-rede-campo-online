@@ -14,22 +14,24 @@ cp .env.example .env
 
 ## Variáveis de ambiente
 
+As variáveis obrigatórias são conferidas quando a API inicia (`src/config/env.ts`). Se alguma estiver sem valor, a API **não sobe** e a mensagem de erro diz qual falta. Não existe valor padrão para o banco nem para o `JWT_SECRET`: um padrão no código seria público, já que o repositório também é.
+
 ### Aplicação
 
 | Variável | Obrigatória | Padrão | Descrição |
 | --- | --- | --- | --- |
-| `NODE_ENV` | Não | - | `development` habilita o log de SQL do TypeORM e a exposição do `stack` nas respostas de erro 500. Use `production` no servidor |
+| `NODE_ENV` | Não | - | `development` habilita o log de SQL do TypeORM. Use `production` no servidor: desliga esse log e torna obrigatórias as variáveis de CORS e do R2 |
 | `PORT` | Não | `3333` | Porta em que o servidor Express escuta |
 
 ### Banco de dados
 
 | Variável | Obrigatória | Padrão | Descrição |
 | --- | --- | --- | --- |
-| `DB_HOST` | Não | `192.168.0.131` | Host do MariaDB/MySQL |
-| `DB_PORT` | Não | `3307` | Porta do banco. A instalação padrão do MariaDB/MySQL usa `3306` |
-| `DB_USER` | Não | `root` | Usuário do banco |
-| `DB_PASS` | Não | vazio | Senha do banco |
-| `DB_NAME` | Não | `db_rede_campo_online` | Nome do banco |
+| `DB_HOST` | **Sim** | - | Host do MariaDB/MySQL |
+| `DB_PORT` | **Sim** | - | Porta do banco. A instalação padrão do MariaDB/MySQL usa `3306` |
+| `DB_USER` | **Sim** | - | Usuário do banco |
+| `DB_PASS` | **Sim** | - | Senha do banco. Não pode ficar vazia |
+| `DB_NAME` | **Sim** | - | Nome do banco |
 
 O data source (`src/shared/infra/database/data-source.ts`) usa o driver `mariadb`, com `synchronize: false` - o schema é sempre controlado por migrations.
 
@@ -37,10 +39,10 @@ O data source (`src/shared/infra/database/data-source.ts`) usa o driver `mariadb
 
 | Variável | Obrigatória | Padrão | Descrição |
 | --- | --- | --- | --- |
-| `JWT_SECRET` | **Sim em produção** | `fallback_dev_secret_change_me` | Chave usada para assinar e verificar os tokens JWT |
+| `JWT_SECRET` | **Sim** | - | Chave usada para assinar e verificar os tokens JWT. Mínimo de 32 caracteres |
 | `JWT_EXPIRES_IN` | Não | `1d` | Tempo de expiração do token (formato aceito pelo `jsonwebtoken`: `1d`, `12h`, `3600`) |
 
-> O valor padrão do `JWT_SECRET` existe apenas para não quebrar o ambiente local. **Defina um segredo forte e exclusivo em produção** - qualquer pessoa que conheça o segredo consegue forjar tokens válidos.
+> **Use um segredo aleatório e exclusivo em cada ambiente** - qualquer pessoa que conheça o segredo consegue forjar tokens válidos. Trocar o valor invalida todos os tokens já emitidos.
 >
 > Para gerar um segredo:
 >
@@ -52,9 +54,11 @@ O data source (`src/shared/infra/database/data-source.ts`) usa o driver `mariadb
 
 | Variável | Obrigatória | Padrão | Descrição |
 | --- | --- | --- | --- |
-| `CORS_ORIGIN` | Não | vazio | Lista de origens permitidas, separadas por vírgula. Vazio reflete a origem da requisição - comportamento esperado apenas em desenvolvimento |
+| `CORS_ORIGIN` | **Sim em produção** | vazio | Lista de origens permitidas, separadas por vírgula. Vazio reflete a origem da requisição, o que só é aceito fora de produção |
 | `RATE_LIMIT_WINDOW_MS` | Não | `60000` | Janela de tempo do rate limit, em milissegundos |
 | `RATE_LIMIT_MAX` | Não | `120` | Número máximo de requisições por IP dentro da janela |
+
+O login tem um limite próprio, mais baixo e sem variável de ambiente - veja [Sistema de Autenticação](sistema-de-autenticacao.md#limite-de-tentativas).
 
 Exemplo em produção:
 
@@ -77,13 +81,13 @@ CORS_ORIGIN=https://redecampo.exemplo.br,https://www.redecampo.exemplo.br
 
 | Variável | Obrigatória | Descrição |
 | --- | --- | --- |
-| `R2_ACCOUNT_ID` | Sim, para usar `/images` | Dashboard → R2 → Account ID |
-| `R2_ACCESS_KEY_ID` | Sim, para usar `/images` | Dashboard → R2 → Manage R2 API Tokens → Create Token |
-| `R2_SECRET_ACCESS_KEY` | Sim, para usar `/images` | Gerado junto com o Access Key ID e exibido apenas uma vez |
-| `R2_BUCKET_NAME` | Sim, para usar `/images` | Nome do bucket |
-| `R2_PUBLIC_URL` | Sim, para usar `/images` | URL pública base, **sem barra no final**. Domínio próprio (`https://cdn.exemplo.br`) ou a URL `r2.dev` habilitada em Settings → Public Access |
+| `R2_ACCOUNT_ID` | **Sim em produção** | Dashboard → R2 → Account ID |
+| `R2_ACCESS_KEY_ID` | **Sim em produção** | Dashboard → R2 → Manage R2 API Tokens → Create Token |
+| `R2_SECRET_ACCESS_KEY` | **Sim em produção** | Gerado junto com o Access Key ID e exibido apenas uma vez |
+| `R2_BUCKET_NAME` | **Sim em produção** | Nome do bucket |
+| `R2_PUBLIC_URL` | **Sim em produção** | URL pública base, **sem barra no final**. Domínio próprio (`https://cdn.exemplo.br`) ou a URL `r2.dev` habilitada em Settings → Public Access |
 
-O restante da API funciona normalmente sem essas variáveis; apenas as rotas de `/images` falham.
+Em desenvolvimento, o restante da API funciona normalmente sem essas variáveis; apenas as rotas de `/images` falham.
 
 ---
 
@@ -103,7 +107,7 @@ O schema é criado e versionado exclusivamente por migrations, localizadas em `s
 npm run migration:run
 ```
 
-A última migration (`20260615000000-SeedInitialData.ts`) popula os dados iniciais e é idempotente: verifica se cada registro já existe antes de inserir.
+A migration `20260615000000-SeedInitialData.ts` popula os dados iniciais e é idempotente: verifica se cada registro já existe antes de inserir. O membro administrador é criado **sem senha** - veja como defini-la em [Instalação](instalacao.md#credenciais-iniciais).
 
 Veja [Como Executar](como-executar.md) para os demais comandos de migration.
 
@@ -112,7 +116,7 @@ Veja [Como Executar](como-executar.md) para os demais comandos de migration.
 ## Checklist de configuração para produção
 
 - [ ] `NODE_ENV=production`
-- [ ] `JWT_SECRET` forte, exclusivo e diferente do usado em desenvolvimento
+- [ ] `JWT_SECRET` aleatório, exclusivo e diferente do usado em desenvolvimento
 - [ ] `CORS_ORIGIN` com a lista explícita de domínios do front-end
 - [ ] `TRUST_PROXY` igual ao número real de proxies à frente da API
 - [ ] Usuário de banco dedicado, sem privilégios de administrador

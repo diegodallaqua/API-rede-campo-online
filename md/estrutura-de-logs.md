@@ -31,7 +31,7 @@ Os logs aparecem direto no terminal, incluindo o SQL de cada consulta.
 npm run dev 2>&1 | grep ErrorHandler
 ```
 
-> O log de SQL é bastante verboso. Para silenciá-lo temporariamente sem mudar o código, rode com `NODE_ENV=production` - atenção: isso também deixa de expor o `stack` nas respostas 500.
+> O log de SQL é bastante verboso. Para silenciá-lo temporariamente sem mudar o código, rode com `NODE_ENV=production` - atenção: isso também torna obrigatórias as variáveis de CORS e do R2.
 
 ---
 

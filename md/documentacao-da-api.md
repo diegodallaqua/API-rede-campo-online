@@ -2,15 +2,30 @@
 
 # Documentação da API
 
-> **Status:** a API ainda **não** possui Swagger/OpenAPI. Esta página é a referência dos endpoints, mantida manualmente. Enquanto o Swagger não é adicionado, use o arquivo [`src/teste.http`](../src/teste.http) - ele traz requisições prontas para todos os recursos, executáveis pela extensão **REST Client** do VS Code.
+> **Status:** a API ainda **não** possui Swagger/OpenAPI. Esta página é a referência dos endpoints, mantida manualmente. Para testar os endpoints, crie um arquivo `.http` local e use a extensão **REST Client** do VS Code - veja [Instalação](instalacao.md#requisições-de-teste).
 
 ## Convenções gerais
 
 - **Base URL (desenvolvimento):** `http://192.168.0.131:3333`
 - **Formato:** JSON em todas as requisições e respostas, exceto o upload de imagem (`multipart/form-data`).
 - **Autenticação:** header `Authorization: Bearer <token>` nas rotas protegidas. Veja [Sistema de Autenticação](sistema-de-autenticacao.md).
+- **Permissões:** o papel `Fundador` altera qualquer registro; os demais papéis, só os que criaram. Veja [Autorização](sistema-de-autenticacao.md#autorização).
+- **Campos de URL:** aceitam somente endereços `http://` ou `https://`, com até 255 caracteres. Vale para `media`, `logo`, `profile_picture`, `lattes_url`, `linked_in_url`, `instagram_url`, `registration_url`, `cover_photo` e `book_url`.
 - **Limite do corpo da requisição:** 1 MB (`express.json`).
 - **Rate limit:** 120 requisições por IP a cada 60 segundos, por padrão. As respostas trazem os headers `RateLimit-*`.
+
+### Quem pode usar cada rota
+
+A coluna **Auth** das tabelas abaixo usa estes valores:
+
+| Valor | Quem pode usar |
+| --- | --- |
+| Não | Qualquer pessoa, sem token |
+| **Sim** | Qualquer membro logado |
+| **Dono** | O dono do registro ou um Fundador |
+| **Fundador** | Somente membros com o papel `Fundador` |
+
+Mídias, especializações de publicação e contribuidores seguem o dono do projeto, evento, notícia ou publicação a que pertencem. Quem está logado e não tem permissão recebe `403` com o código `FORBIDDEN`.
 
 ### Paginação
 
@@ -55,7 +70,7 @@ Erro de aplicação (`AppError`) - status próprio:
 }
 ```
 
-Erro inesperado - `500`. O campo `stack` só aparece quando `NODE_ENV` é diferente de `production`:
+Erro inesperado - `500`. Os detalhes ficam apenas no log do servidor:
 
 ```json
 {
@@ -72,11 +87,12 @@ Erro inesperado - `500`. O campo `stack` só aparece quando `NODE_ENV` é difere
 | `204` | Remoção concluída, sem corpo |
 | `400` | Erro de validação ou regra de negócio |
 | `401` | Token ausente, inválido ou credenciais incorretas |
+| `403` | Membro logado, mas sem permissão para a operação |
 | `404` | Recurso não encontrado |
 | `409` | Conflito (registro duplicado ou em uso) |
 | `413` | Arquivo maior que 10 MB |
 | `415` | Tipo de arquivo não suportado |
-| `429` | Rate limit excedido |
+| `429` | Rate limit ou limite de tentativas de login excedido |
 | `500` | Erro interno |
 
 ---
@@ -96,9 +112,13 @@ Erro inesperado - `500`. O campo `stack` só aparece quando `NODE_ENV` é difere
 | `POST` | `/sessions` | Não | Login. Corpo: `email`, `password` (8 a 100 caracteres). Retorna `token` e `user` |
 | `DELETE` | `/sessions` | **Sim** | Logout. Adiciona o hash do token à blacklist |
 
+Depois de 10 tentativas de login com erro em 15 minutos, o mesmo IP recebe `429` com o código `TOO_MANY_LOGIN_ATTEMPTS`.
+
 ---
 
 ## Localização
+
+> Em estados, cidades, endereços, organizações e autores externos, a resposta do `POST` e do `PUT` traz também `created_by`, o id do membro que criou o registro.
 
 ### Estados - `/states`
 
@@ -106,8 +126,8 @@ Erro inesperado - `500`. O campo `stack` só aparece quando `NODE_ENV` é difere
 | --- | --- | --- | --- |
 | `GET` | `/states` | Não | `search`, `page`, `take` |
 | `POST` | `/states` | **Sim** | `name` (2 a 120 caracteres) |
-| `PUT` | `/states/:id` | **Sim** | `name` |
-| `DELETE` | `/states/:id` | **Sim** | - |
+| `PUT` | `/states/:id` | **Dono** | `name` |
+| `DELETE` | `/states/:id` | **Dono** | - |
 
 ### Cidades - `/cities`
 
@@ -115,8 +135,8 @@ Erro inesperado - `500`. O campo `stack` só aparece quando `NODE_ENV` é difere
 | --- | --- | --- | --- |
 | `GET` | `/cities` | Não | `search`, `state_id`, `page`, `take` |
 | `POST` | `/cities` | **Sim** | `state_id`, `name` |
-| `PUT` | `/cities/:id` | **Sim** | `state_id`, `name` |
-| `DELETE` | `/cities/:id` | **Sim** | - |
+| `PUT` | `/cities/:id` | **Dono** | `state_id`, `name` |
+| `DELETE` | `/cities/:id` | **Dono** | - |
 
 ### Endereços - `/addresses`
 
@@ -124,8 +144,8 @@ Erro inesperado - `500`. O campo `stack` só aparece quando `NODE_ENV` é difere
 | --- | --- | --- | --- |
 | `GET` | `/addresses` | Não | `search`, `city_id`, `page`, `take` |
 | `POST` | `/addresses` | **Sim** | `city_id`, `street`, `neighborhood`, `number`, `cep`, `complement` |
-| `PUT` | `/addresses/:id` | **Sim** | Mesmos campos do `POST` |
-| `DELETE` | `/addresses/:id` | **Sim** | - |
+| `PUT` | `/addresses/:id` | **Dono** | Mesmos campos do `POST` |
+| `DELETE` | `/addresses/:id` | **Dono** | - |
 
 ---
 
@@ -139,8 +159,8 @@ Erro inesperado - `500`. O campo `stack` só aparece quando `NODE_ENV` é difere
 | --- | --- | --- | --- |
 | `GET` | `/organizations` | **Sim** | `search`, `address_id`, `page`, `take` |
 | `POST` | `/organizations` | **Sim** | `address_id`, `name`, `logo` |
-| `PUT` | `/organizations/:id` | **Sim** | Mesmos campos do `POST` |
-| `DELETE` | `/organizations/:id` | **Sim** | - |
+| `PUT` | `/organizations/:id` | **Dono** | Mesmos campos do `POST` |
+| `DELETE` | `/organizations/:id` | **Dono** | - |
 
 ### Papéis de membro - `/member-roles`
 
@@ -155,11 +175,13 @@ Somente leitura. Os registros (`Fundador`, `Pesquisador`, `Desenvolvedor`) vêm 
 | Método | Rota | Auth | Parâmetros |
 | --- | --- | --- | --- |
 | `GET` | `/members` | Não | `search`, `member_role_id`, `organization_id`, `page`, `take` |
-| `POST` | `/members` | **Sim** | `member_role_id`, `organization_id`, `name`, `email`, `password`, `description`, `lattes_url`, `linked_in_url`, `instagram_url`, `profile_picture` |
-| `PUT` | `/members/:id` | **Sim** | Mesmos campos do `POST` |
-| `DELETE` | `/members/:id` | **Sim** | - |
+| `POST` | `/members` | **Fundador** | `member_role_id`, `organization_id`, `name`, `email`, `password`, `description`, `lattes_url`, `linked_in_url`, `instagram_url`, `profile_picture` |
+| `PUT` | `/members/:id` | **Fundador** | Mesmos campos do `POST` |
+| `DELETE` | `/members/:id` | **Fundador** | - |
 
-> O campo `password` nunca é retornado nas respostas.
+- `email` só aparece na resposta quando a requisição leva um token válido. A busca (`search`) considera o nome do membro, do papel e da organização.
+- `password` tem de 8 a 100 caracteres, é opcional e nunca é retornado. No `POST`, sem senha, o membro é criado sem acesso ao sistema; no `PUT`, a senha atual é mantida.
+- Trocar a senha de um membro encerra as sessões abertas dele.
 
 ---
 
@@ -172,12 +194,14 @@ Somente leitura. Os registros (`Fundador`, `Pesquisador`, `Desenvolvedor`) vêm 
 | `GET` | `/projects` | Não | `project_name`, `status`, `page`, `take` |
 | `GET` | `/projects/:id/publications` | Não | `title`, `page`, `take` |
 | `POST` | `/projects` | **Sim** | `project_type_id`, `name`, `description`, `status`, `begin_date`, `end_date`, `research_area_ids[]`, `member_ids[]` |
-| `PUT` | `/projects/:id` | **Sim** | Mesmos campos do `POST` |
-| `DELETE` | `/projects/:id` | **Sim** | - |
+| `PUT` | `/projects/:id` | **Dono** | Mesmos campos do `POST` |
+| `DELETE` | `/projects/:id` | **Dono** | - |
 
 - `begin_date` e `end_date` usam o formato `AAAA-MM-DD`. `end_date` aceita `null` ou string vazia.
 - `research_area_ids` e `member_ids` são arrays de inteiros; quando omitidos, assumem `[]`.
 - `GET /projects/:id/publications` devolve a publicação completa (detalhes do tipo, áreas de pesquisa, contribuidores e o objeto `project`), no mesmo formato de `GET /publications`.
+
+- Excluir um projeto remove também os vínculos com membros e áreas de pesquisa.
 
 ### Tipos de projeto - `/project-types`
 
@@ -192,9 +216,9 @@ Somente leitura. Registros do seed: `Projeto de Extensão`, `Projeto de Desenvol
 | Método | Rota | Auth | Parâmetros |
 | --- | --- | --- | --- |
 | `GET` | `/project-media` | Não | `project_id`, `search`, `page`, `take` |
-| `POST` | `/project-media` | **Sim** | `project_id`, `media`, demais campos da mídia |
-| `PUT` | `/project-media/:id` | **Sim** | Mesmos campos do `POST` |
-| `DELETE` | `/project-media/:id` | **Sim** | - |
+| `POST` | `/project-media` | **Dono** | `project_id`, `media`, demais campos da mídia |
+| `PUT` | `/project-media/:id` | **Dono** | Mesmos campos do `POST` |
+| `DELETE` | `/project-media/:id` | **Dono** | - |
 
 ---
 
@@ -206,8 +230,8 @@ Somente leitura. Registros do seed: `Projeto de Extensão`, `Projeto de Desenvol
 | --- | --- | --- | --- |
 | `GET` | `/events` | Não | `project_id`, `search`, `date_from`, `date_to`, `page`, `take` |
 | `POST` | `/events` | **Sim** | Dados do evento |
-| `PUT` | `/events/:id` | **Sim** | Dados do evento |
-| `DELETE` | `/events/:id` | **Sim** | - |
+| `PUT` | `/events/:id` | **Dono** | Dados do evento |
+| `DELETE` | `/events/:id` | **Dono** | - |
 
 `date_from` e `date_to` aceitam datas no formato ISO.
 
@@ -216,9 +240,9 @@ Somente leitura. Registros do seed: `Projeto de Extensão`, `Projeto de Desenvol
 | Método | Rota | Auth | Parâmetros |
 | --- | --- | --- | --- |
 | `GET` | `/event-media` | Não | `event_id`, `search`, `page`, `take` |
-| `POST` | `/event-media` | **Sim** | `event_id`, `media`, demais campos |
-| `PUT` | `/event-media/:id` | **Sim** | Mesmos campos do `POST` |
-| `DELETE` | `/event-media/:id` | **Sim** | - |
+| `POST` | `/event-media` | **Dono** | `event_id`, `media`, demais campos |
+| `PUT` | `/event-media/:id` | **Dono** | Mesmos campos do `POST` |
+| `DELETE` | `/event-media/:id` | **Dono** | - |
 
 ---
 
@@ -230,17 +254,20 @@ Somente leitura. Registros do seed: `Projeto de Extensão`, `Projeto de Desenvol
 | --- | --- | --- | --- |
 | `GET` | `/news` | Não | `search`, `page`, `take` |
 | `POST` | `/news` | **Sim** | Dados da notícia e `research_area_ids[]` |
-| `PUT` | `/news/:id` | **Sim** | Mesmos campos do `POST` |
-| `DELETE` | `/news/:id` | **Sim** | - |
+| `PUT` | `/news/:id` | **Dono** | Mesmos campos do `POST` |
+| `DELETE` | `/news/:id` | **Dono** | - |
+
+- `content` é texto puro, com até 65.535 bytes. O front-end deve exibi-lo como texto, sem interpretar HTML.
+- O dono da notícia é o autor (`member_id`). Somente o Fundador publica em nome de outro membro ou troca o autor; para os demais papéis, o `member_id` enviado é ignorado.
 
 ### Mídias de notícia - `/news-media`
 
 | Método | Rota | Auth | Parâmetros |
 | --- | --- | --- | --- |
 | `GET` | `/news-media` | Não | `news_id`, `search`, `page`, `take` |
-| `POST` | `/news-media` | **Sim** | `news_id`, `media`, demais campos |
-| `PUT` | `/news-media/:id` | **Sim** | Mesmos campos do `POST` |
-| `DELETE` | `/news-media/:id` | **Sim** | - |
+| `POST` | `/news-media` | **Dono** | `news_id`, `media`, demais campos |
+| `PUT` | `/news-media/:id` | **Dono** | Mesmos campos do `POST` |
+| `DELETE` | `/news-media/:id` | **Dono** | - |
 
 ---
 
@@ -262,8 +289,8 @@ Somente leitura. As áreas são inseridas pelo seed e vinculadas a projetos, pub
 | --- | --- | --- | --- |
 | `GET` | `/publications` | Não | `title`, `project_id`, `page`, `take` |
 | `POST` | `/publications` | **Sim** | `title`, `abstract`, `publication_date`, `doi`, `project_id`, `research_area_ids[]` |
-| `PUT` | `/publications/:id` | **Sim** | Mesmos campos do `POST` |
-| `DELETE` | `/publications/:id` | **Sim** | - |
+| `PUT` | `/publications/:id` | **Dono** | Mesmos campos do `POST` |
+| `DELETE` | `/publications/:id` | **Dono** | - |
 
 O `project_id` é aceito como parâmetro de entrada (filtro e corpo), mas a resposta devolve o objeto `project` completo (ou `null`). A listagem devolve, para cada publicação, os detalhes do tipo específico (artigo, livro, capítulo ou tese), as áreas de pesquisa e a lista de contribuidores:
 
@@ -314,10 +341,10 @@ Cada tipo estende uma publicação existente e usa `publication_id` como identif
 
 | Recurso | Rotas | Auth (escrita) | Campos próprios |
 | --- | --- | --- | --- |
-| `/articles` | `GET /`, `POST /`, `PUT /:publication_id`, `DELETE /:publication_id` | **Sim** | `journal_name`, `volume`, `issue`, `pages`, `publisher` |
-| `/academic-works` | `GET /`, `POST /`, `PUT /:publication_id`, `DELETE /:publication_id` | **Sim** | `number_of_pages`, `organization_id`, `academic_work_type_id`, `defense_date` |
-| `/books` | `GET /`, `POST /`, `PUT /:publication_id`, `DELETE /:publication_id` | **Sim** | `publisher`, `edition`, `cover_photo`, `isbn`, `book_url` |
-| `/book-chapters` | `GET /`, `POST /`, `PUT /:publication_id`, `DELETE /:publication_id` | **Sim** | `book_name`, `chapter_number`, `book_id` (opcional), `isbn` (opcional), `start_page`, `end_page` |
+| `/articles` | `GET /`, `POST /`, `PUT /:publication_id`, `DELETE /:publication_id` | **Dono** | `journal_name`, `volume`, `issue`, `pages`, `publisher` |
+| `/academic-works` | `GET /`, `POST /`, `PUT /:publication_id`, `DELETE /:publication_id` | **Dono** | `number_of_pages`, `organization_id`, `academic_work_type_id`, `defense_date` |
+| `/books` | `GET /`, `POST /`, `PUT /:publication_id`, `DELETE /:publication_id` | **Dono** | `publisher`, `edition`, `cover_photo`, `isbn`, `book_url` |
+| `/book-chapters` | `GET /`, `POST /`, `PUT /:publication_id`, `DELETE /:publication_id` | **Dono** | `book_name`, `chapter_number`, `book_id` (opcional), `isbn` (opcional), `start_page`, `end_page` |
 
 Filtros de listagem: `title`, `page`, `take` (em `/academic-works`, também `organization_id` e `academic_work_type_id`; em `/book-chapters`, também `book_id`).
 
@@ -341,8 +368,10 @@ Valores: Trabalho de Conclusão de Curso (Graduação), Monografia (Especializa�
 | --- | --- | --- | --- |
 | `GET` | `/external-authors` | Não | `name`, `page`, `take` |
 | `POST` | `/external-authors` | **Sim** | Dados do autor |
-| `PUT` | `/external-authors/:id` | **Sim** | Dados do autor |
-| `DELETE` | `/external-authors/:id` | **Sim** | - |
+| `PUT` | `/external-authors/:id` | **Dono** | Dados do autor |
+| `DELETE` | `/external-authors/:id` | **Dono** | - |
+
+O campo `email` só aparece na listagem quando a requisição leva um token válido.
 
 ### Papéis de contribuidor - `/contributor-role`
 
@@ -357,9 +386,9 @@ Somente leitura.
 | Método | Rota | Auth | Parâmetros |
 | --- | --- | --- | --- |
 | `GET` | `/publication-contributors` | Não | `publication_id`, `page`, `take` |
-| `POST` | `/publication-contributors` | **Sim** | `publication_id`, `author_order`, `contributor_role_id` e o autor (membro **ou** autor externo) |
-| `PUT` | `/publication-contributors/:publication_id/:author_order` | **Sim** | Mesmos campos do `POST` |
-| `DELETE` | `/publication-contributors/:publication_id/:author_order` | **Sim** | - |
+| `POST` | `/publication-contributors` | **Dono** | `publication_id`, `author_order`, `contributor_role_id` e o autor (membro **ou** autor externo) |
+| `PUT` | `/publication-contributors/:publication_id/:author_order` | **Dono** | Mesmos campos do `POST` |
+| `DELETE` | `/publication-contributors/:publication_id/:author_order` | **Dono** | - |
 
 > A chave é composta por `publication_id` + `author_order`, e é isso que define a ordem de citação dos autores. Por isso as rotas de atualização e remoção recebem os dois valores.
 
@@ -367,19 +396,26 @@ Somente leitura.
 
 ## Imagens
 
-> Todo o router exige autenticação.
+> Todo o router exige autenticação, e só pode enviar a imagem quem pode alterar o registro que vai recebê-la.
 
 ### `POST /images/upload`
 
-Envia uma imagem ao Cloudflare R2 e devolve as URLs públicas. **Nada é gravado no banco** - cabe ao cliente enviar a URL escolhida no campo `media` de `/project-media`, `/event-media` ou `/news-media`.
+Envia uma imagem ao Cloudflare R2 e devolve as URLs públicas. **Nada é gravado no banco** - cabe ao cliente enviar a URL escolhida no campo `media` de `/project-media`, `/event-media` ou `/news-media`, ou no campo `logo` de `/organizations`.
 
 Requisição - `multipart/form-data`:
 
 | Campo | Tipo | Descrição |
 | --- | --- | --- |
 | `file` | binário | JPEG, PNG ou WebP. Máximo de 10 MB |
-| `entityType` | string | Um de: `event`, `news`, `project`, `book`, `member` |
-| `entityId` | string | Identificador da entidade (1 a 36 caracteres) |
+| `entityType` | string | Um de: `event`, `news`, `project`, `book`, `member`, `organization` |
+| `entityId` | inteiro | Depende do `entityType`, conforme a tabela abaixo |
+
+| `entityType` | O que enviar em `entityId` | Quem pode enviar |
+| --- | --- | --- |
+| `project`, `event`, `news` | Id do registro, que já precisa existir | Dono ou Fundador |
+| `book` | `publication_id` do livro. A publicação já precisa existir | Dono ou Fundador |
+| `organization` | Id do membro logado, porque a logo é enviada antes de a organização existir | Qualquer membro |
+| `member` | Id do Fundador logado, porque a foto é enviada antes de o membro existir | Fundador |
 
 Resposta - `201`:
 
@@ -408,6 +444,8 @@ Erros possíveis:
 | --- | --- | --- |
 | `FILE_MISSING` | 400 | Campo `file` ausente |
 | `INVALID_IMAGE` | 400 | Arquivo corrompido ou ilegível pelo `sharp` |
+| `FORBIDDEN` | 403 | O registro indicado é de outro membro |
+| `PROJECT_NOT_FOUND`, `EVENT_NOT_FOUND`, `NEWS_NOT_FOUND`, `PUBLICATION_NOT_FOUND` | 404 | O registro indicado não existe |
 | `FILE_TOO_LARGE` | 413 | Arquivo maior que 10 MB |
 | `INVALID_MIME_TYPE` | 415 | Formato diferente de JPEG, PNG ou WebP |
 | `UPLOAD_ERROR` | 400 | Demais erros do Multer |
@@ -417,7 +455,7 @@ Erros possíveis:
 ## Boas práticas para manter esta documentação
 
 - **Atualize junto com o código.** Toda alteração em `http/routes/routes.ts` deve refletir aqui, no mesmo commit.
-- **Documente a autenticação de cada rota**, principalmente as exceções ao padrão "leitura pública, escrita protegida".
+- **Documente quem pode usar cada rota**, na coluna Auth, principalmente as exceções ao padrão "leitura pública, escrita do dono".
 - **Padronize as mensagens de erro**, sempre com um `code` estável - o front-end depende dele.
 - **Não use dados reais** nos exemplos: nada de e-mails de pessoas, senhas ou tokens válidos.
 - **Considere adicionar Swagger.** Uma boa evolução seria incluir `swagger-ui-express` e servir a especificação em `/docs`, com a definição versionada em `src/swagger.json`.

@@ -110,12 +110,12 @@ npm run typeorm -- migration:create src/shared/infra/typeorm/migrations/NomeDaMi
 
 ```bash
 # Exportar o banco para um arquivo SQL
-mysqldump -u root -p --port=3307 db_rede_campo_online > backup.sql
+mysqldump -u root -p --port=3306 db_rede_campo_online > backup.sql
 ```
 
 ```bash
 # Importar um arquivo SQL
-mysql -u root -p --port=3307 db_rede_campo_online < backup.sql
+mysql -u root -p --port=3306 db_rede_campo_online < backup.sql
 ```
 
 ## Git

@@ -13,19 +13,19 @@ Error: ER_ACCESS_DENIED_ERROR: Access denied for user 'root'@'localhost'
 **Solução:** verifique `DB_USER` e `DB_PASS` no `.env`. Teste as credenciais diretamente:
 
 ```bash
-mysql -u root -p --port=3307
+mysql -u root -p --port=3306
 ```
 
 ### Conexão recusada
 
 ```
-Error: connect ECONNREFUSED 192.168.0.131:3307
+Error: connect ECONNREFUSED 127.0.0.1:3306
 ```
 
 **Causas prováveis:**
 
 1. O serviço do MariaDB/MySQL não está rodando.
-2. `DB_PORT` está errado. Este projeto usa `3307` por padrão, mas a instalação padrão do MariaDB/MySQL escuta na `3306`.
+2. `DB_PORT` está errado. A instalação padrão do MariaDB/MySQL escuta na `3306`.
 
 **Solução:** confirme a porta real do serviço e ajuste o `.env`.
 
@@ -96,6 +96,20 @@ Ao criar uma nova entidade, adicione o nome da tabela em `TABLE_LABELS` nesse ar
 ---
 
 ## Problemas de inicialização
+
+### Variável de ambiente obrigatória
+
+```
+Error: Variáveis de ambiente obrigatórias sem valor: JWT_SECRET
+```
+
+```
+Error: JWT_SECRET precisa ter pelo menos 32 caracteres
+```
+
+**Causa:** a API não sobe com a configuração incompleta. Em produção, a conferência inclui também `CORS_ORIGIN` e as variáveis do R2.
+
+**Solução:** preencha no `.env` as variáveis citadas na mensagem - veja [Configuração](configuracao.md).
 
 ### Porta já em uso
 
@@ -175,9 +189,12 @@ npm rebuild sharp
 
 **Causas prováveis:**
 
-1. O token expirou (`JWT_EXPIRES_IN`, padrão `1d`). Faça login novamente.
+1. O token expirou (`JWT_EXPIRES_IN`, padrão `1d`).
 2. O `JWT_SECRET` mudou depois da emissão do token - todos os tokens anteriores se tornam inválidos.
 3. Logout já foi feito com esse token: ele está na tabela `token_blacklist`.
+4. A senha do membro foi trocada, ou o membro foi excluído, depois da emissão do token.
+
+**Solução:** faça login novamente.
 
 ### `INVALID_CREDENTIALS`
 
@@ -185,10 +202,10 @@ npm rebuild sharp
 { "message": "Invalid credentials", "code": "INVALID_CREDENTIALS" }
 ```
 
-**Solução:** a mesma resposta cobre e-mail inexistente e senha incorreta, por segurança. Confirme se o membro existe:
+**Solução:** a mesma resposta cobre e-mail inexistente, senha incorreta e membro sem senha, por segurança. O administrador criado pelo seed, por exemplo, não tem senha até que [alguém defina uma](instalacao.md#credenciais-iniciais). Confirme se o membro existe e se tem senha:
 
 ```sql
-SELECT id, name, email FROM member WHERE email = 'seu@email.com';
+SELECT id, name, email, password IS NULL AS sem_senha FROM member WHERE email = 'seu@email.com';
 ```
 
 Para redefinir a senha, gere um hash bcrypt e atualize o registro:
@@ -196,6 +213,22 @@ Para redefinir a senha, gere um hash bcrypt e atualize o registro:
 ```bash
 node -e "console.log(require('bcryptjs').hashSync('nova_senha', 10))"
 ```
+
+### `FORBIDDEN` (403)
+
+```json
+{ "message": "Você só pode alterar registros criados por você.", "code": "FORBIDDEN" }
+```
+
+**Causa:** o membro logado não é o dono do registro nem tem o papel `Fundador`. Registros do seed e os anteriores ao controle de dono não têm criador definido, então só um Fundador os altera. Para criar, editar ou excluir membros, também é preciso ser Fundador.
+
+**Solução:** peça a alteração a quem criou o registro ou a um Fundador. As regras completas estão em [Autorização](sistema-de-autenticacao.md#autorização).
+
+### `TOO_MANY_LOGIN_ATTEMPTS` (429)
+
+**Causa:** 10 tentativas de login com erro em 15 minutos a partir do mesmo IP.
+
+**Solução:** aguarde o fim da janela. Em desenvolvimento, reiniciar a API zera a contagem.
 
 ---
 

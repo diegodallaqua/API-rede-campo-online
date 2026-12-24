@@ -19,9 +19,10 @@ API-rede-campo-online/
 ├── tsconfig.json             # Configuração do TypeScript (target ES2021, strict, decorators)
 └── src/                      # Código-fonte
     ├── server.ts             # Ponto de entrada: inicializa o data source e sobe o Express
-    ├── teste.http            # Requisições de exemplo (extensão REST Client do VS Code)
+    ├── @types/               # Tipos globais (req.user do Express)
     ├── config/               # Configurações da aplicação
     │   ├── auth.ts           # Segredo e expiração do JWT
+    │   ├── env.ts            # Confere as variáveis de ambiente obrigatórias
     │   └── r2.ts             # Cliente S3 apontado para o Cloudflare R2
     ├── modules/              # Módulos de domínio
     └── shared/               # Código compartilhado entre módulos
@@ -31,23 +32,30 @@ API-rede-campo-online/
 
 ```
 src/shared/
+├── auth/
+│   ├── passwordFingerprint.ts  # Resumo da senha levado no token
+│   └── permissions.ts        # Quem pode alterar cada registro (Fundador e dono)
 ├── container/
 │   ├── index.ts              # Importa o container de todos os módulos (registro global)
 │   └── providers/
 │       └── index.ts          # Registro de providers compartilhados
 ├── errors/
-│   └── AppError.ts           # Erro de aplicação com statusCode e code
+│   ├── AppError.ts           # Erro de aplicação com statusCode e code
+│   └── foreignKeyError.ts    # Mensagem do 409 quando o registro está em uso
 └── infra/
     ├── database/
     │   └── data-source.ts    # DataSource do TypeORM (driver mariadb, synchronize: false)
     ├── http/
     │   ├── app.ts            # Aplicação Express: helmet, cors, rate-limit, /health, rotas, erros
     │   ├── middlewares/
+    │   │   ├── ensureFounder.ts    # Restringe a rota ao papel Fundador
     │   │   ├── errorHandler.ts     # Handler global de erros (celebrate, AppError, 500)
-    │   │   ├── isAuthenticated.ts  # Verificação do JWT e da blacklist de tokens
+    │   │   ├── isAuthenticated.ts  # Verificação do JWT, da blacklist e do membro no banco
     │   │   └── upload.ts           # Multer em memória: JPEG/PNG/WebP, máx. 10 MB
-    │   └── routes/
-    │       └── index.ts      # Router raiz: associa cada prefixo ao router do módulo
+    │   ├── routes/
+    │   │   └── index.ts      # Router raiz: associa cada prefixo ao router do módulo
+    │   └── validators/
+    │       └── httpUrl.ts    # Validação Joi dos campos de URL
     └── typeorm/
         └── migrations/       # Migrations, nomeadas AAAAMMDDHHMMSS-Descricao.ts
 ```
@@ -91,7 +99,13 @@ src/shared/infra/typeorm/migrations/
 ├── 20260811000000-AddProjectIdToPublications.ts
 ├── 20260827010000-CreateAcademicWorkType.ts
 ├── 20260827020000-RenameThesisToAcademicWork.ts
-└── 20260827030000-AddBookRelationAndPagesToBookChapter.ts
+├── 20260827030000-AddBookRelationAndPagesToBookChapter.ts
+├── 20260828000000-AddInstagramUrlToMember.ts
+├── 20261202000000-SeedContributorRoles.ts
+├── 20261202010000-SeedMoreResearchAreas.ts
+├── 20261202020000-RemoveIrrelevantResearchAreas.ts
+├── 20261223000000-AddCreatedByToRecords.ts          # Dono de cada registro
+└── 20261223010000-DisableSeededAdminPassword.ts     # Apaga a senha pública do seed antigo
 ```
 
 > A ordem de execução é determinada pelo timestamp no início do nome. Nunca edite uma migration já aplicada em produção - crie uma nova.
@@ -134,7 +148,7 @@ src/modules/publications/
 | `addresses` | `/addresses` | `Address` | CRUD completo |
 | `organizations` | `/organizations` | `Organization` | CRUD completo (todo o router exige autenticação) |
 | `memberRoles` | `/member-roles` | `MemberRole` | Somente leitura |
-| `members` | `/members` | `Member` | CRUD completo. A entidade também guarda e-mail e senha de acesso |
+| `members` | `/members` | `Member` | CRUD completo, com escrita restrita ao Fundador. A entidade também guarda e-mail e senha de acesso |
 | `projectTypes` | `/project-types` | `ProjectType` | Somente leitura |
 | `projects` | `/projects` | `Project` | CRUD + `GET /:id/publications` |
 | `projectMedia` | `/project-media` | `ProjectMedia` | CRUD completo |
@@ -207,11 +221,11 @@ src/modules/researchAreas/           # Somente leitura: apenas o caso de uso de 
 ## Como adicionar um novo módulo
 
 1. Crie a pasta `src/modules/<nomeDoModulo>` com as subpastas `entities`, `repositories`, `useCases`, `container` e `http/{controllers,routes}`.
-2. Escreva a entidade e gere a migration correspondente.
+2. Escreva a entidade e gere a migration correspondente. Se os membros puderem criar registros, inclua a coluna `created_by`, como em `projects`.
 3. Defina a interface do repositório e a implementação sobre o TypeORM.
 4. Registre a implementação em `container/index.ts` do módulo.
 5. Importe esse container em `src/shared/container/index.ts`.
-6. Escreva os casos de uso, os controllers e o `routes.ts` com a validação Joi.
+6. Escreva os casos de uso, os controllers e o `routes.ts` com a validação Joi. Na edição e na exclusão, chame `ensureCanManage` antes de alterar o registro.
 7. Registre o router em `src/shared/infra/http/routes/index.ts`.
 8. Atualize a [Documentação da API](documentacao-da-api.md) com os novos endpoints.
 
