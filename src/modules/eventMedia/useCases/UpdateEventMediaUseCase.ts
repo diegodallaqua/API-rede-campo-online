@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { IEventMediaRepository, IUpdateEventMediaDTO } from "../repositories/IEventMediaRepository";
 import { IEventRepository } from "../../events/repositories/IEventRepository";
 
@@ -13,12 +14,16 @@ export class UpdateEventMediaUseCase {
     private eventRepository: IEventRepository
   ) {}
 
-  async execute(data: IUpdateEventMediaDTO): Promise<void> {
-    const exists = await this.eventMediaRepository.existsById(data.id);
-    if (!exists) throw new AppError("Event media not found", 404, "EVENT_MEDIA_NOT_FOUND");
+  async execute(data: IUpdateEventMediaDTO, user: AuthenticatedUser): Promise<void> {
+    const media = await this.eventMediaRepository.findById(data.id);
+    if (!media) throw new AppError("Event media not found", 404, "EVENT_MEDIA_NOT_FOUND");
 
-    const eventExists = await this.eventRepository.existsById(data.event_id);
-    if (!eventExists) throw new AppError("Event not found", 404, "EVENT_NOT_FOUND");
+    ensureCanManage(user, media.event.created_by);
+
+    const event = await this.eventRepository.findById(data.event_id);
+    if (!event) throw new AppError("Event not found", 404, "EVENT_NOT_FOUND");
+
+    ensureCanManage(user, event.created_by);
 
     await this.eventMediaRepository.update({
       id: data.id,

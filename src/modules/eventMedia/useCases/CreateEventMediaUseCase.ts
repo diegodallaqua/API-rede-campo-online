@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { IEventMediaRepository, ICreateEventMediaDTO } from "../repositories/IEventMediaRepository";
 import { IEventRepository } from "../../events/repositories/IEventRepository";
 
@@ -13,9 +14,11 @@ export class CreateEventMediaUseCase {
     private eventRepository: IEventRepository
   ) {}
 
-  async execute(data: ICreateEventMediaDTO): Promise<void> {
-    const eventExists = await this.eventRepository.existsById(data.event_id);
-    if (!eventExists) throw new AppError("Event not found", 404, "EVENT_NOT_FOUND");
+  async execute(data: ICreateEventMediaDTO, user: AuthenticatedUser): Promise<void> {
+    const event = await this.eventRepository.findById(data.event_id);
+    if (!event) throw new AppError("Event not found", 404, "EVENT_NOT_FOUND");
+
+    ensureCanManage(user, event.created_by);
 
     await this.eventMediaRepository.create({
       event_id: data.event_id,

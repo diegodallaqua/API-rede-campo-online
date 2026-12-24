@@ -1,3 +1,5 @@
+import { ProjectMedia } from "../entities/ProjectMedia";
+
 export interface ICreateProjectMediaDTO {
   project_id: number;
   name: string;
@@ -48,11 +50,11 @@ export interface IProjectMediaRepository {
 
   findAll(params: PaginateParams): Promise<ProjectMediaPaginateProperties>;
 
+  findById(id: number): Promise<ProjectMedia | null>;
+
   findByIdWithRelations(id: number): Promise<ProjectMediaListItem | null>;
 
   update(data: IUpdateProjectMediaDTO): Promise<ProjectMediaListItem>;
 
   delete(id: number): Promise<void>;
-
-  existsById(id: number): Promise<boolean>;
 }

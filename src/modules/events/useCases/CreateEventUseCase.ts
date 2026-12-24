@@ -36,6 +36,7 @@ export class CreateEventUseCase {
       date: dateObj,
       description: data.description?.trim() ?? null,
       registration_url: data.registration_url?.trim() ?? null,
+      created_by: data.created_by,
     });
 
     const event = await this.eventRepository.findByIdWithRelations(id);

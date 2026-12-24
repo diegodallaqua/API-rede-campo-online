@@ -1,3 +1,5 @@
+import { EventMedia } from "../entities/EventMedia";
+
 export interface ICreateEventMediaDTO {
   event_id: number;
   name: string;
@@ -72,9 +74,9 @@ export interface IEventMediaRepository {
 
   findAll(params: PaginateParams): Promise<EventMediaPaginateProperties>;
 
-  findByIdWithEvent(id: number): Promise<EventMediaListItem | null>;
+  findById(id: number): Promise<EventMedia | null>;
 
-  existsById(id: number): Promise<boolean>;
+  findByIdWithEvent(id: number): Promise<EventMediaListItem | null>;
 
   update(data: IUpdateEventMediaDTO): Promise<void>;
 

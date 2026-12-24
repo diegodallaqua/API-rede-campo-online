@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { IProjectMediaRepository } from "../repositories/IProjectMediaRepository";
 
 @injectable()
@@ -9,9 +10,11 @@ export class DeleteProjectMediaUseCase {
     private projectMediaRepository: IProjectMediaRepository
   ) {}
 
-  async execute(id: number): Promise<void> {
-    const exists = await this.projectMediaRepository.existsById(id);
-    if (!exists) throw new AppError("Project media not found", 404, "PROJECT_MEDIA_NOT_FOUND");
+  async execute(id: number, user: AuthenticatedUser): Promise<void> {
+    const media = await this.projectMediaRepository.findById(id);
+    if (!media) throw new AppError("Project media not found", 404, "PROJECT_MEDIA_NOT_FOUND");
+
+    ensureCanManage(user, media.project.created_by);
 
     await this.projectMediaRepository.delete(id);
   }

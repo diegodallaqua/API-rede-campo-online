@@ -26,9 +26,8 @@ export class EventMediaRepository implements IEventMediaRepository {
     await this.ormRepo.save(entity);
   }
 
-  async existsById(id: number): Promise<boolean> {
-    const count = await this.ormRepo.count({ where: { id } });
-    return count > 0;
+  async findById(id: number): Promise<EventMedia | null> {
+    return this.ormRepo.findOne({ where: { id }, relations: { event: true } });
   }
 
   private mapRawToItem(raw: any): EventMediaListItem {

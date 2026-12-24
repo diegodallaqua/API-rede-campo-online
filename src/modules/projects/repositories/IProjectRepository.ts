@@ -1,3 +1,4 @@
+import { Project } from "../entities/Project";
 import { ProjectMemberItem } from "../../projectHasMembers/repositories/IProjectHasMembersRepository";
 
 export type ProjectListItem = {
@@ -35,9 +36,10 @@ export interface ICreateProjectDTO {
   status: boolean;
   begin_date: string;
   end_date?: string | null;
+  created_by: number;
 }
 
-export interface IUpdateProjectDTO extends ICreateProjectDTO {
+export interface IUpdateProjectDTO extends Omit<ICreateProjectDTO, "created_by"> {
   id: number;
 }
 
@@ -54,6 +56,8 @@ export interface IProjectRepository {
   create(data: ICreateProjectDTO): Promise<{ id: number }>;
 
   findAll(params: PaginateParams): Promise<ProjectsPaginateProperties>;
+
+  findById(id: number): Promise<Project | null>;
 
   findByIdWithRelations(id: number): Promise<ProjectListItem | null>;
 

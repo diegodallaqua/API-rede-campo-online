@@ -22,15 +22,15 @@ export class EventRepository implements IEventRepository {
     date: Date;
     description?: string | null;
     registration_url?: string | null;
+    created_by: number;
   }): Promise<number> {
     const entity = this.ormRepo.create(data);
     const saved = await this.ormRepo.save(entity);
     return saved.id;
   }
 
-  async existsById(id: number): Promise<boolean> {
-    const count = await this.ormRepo.count({ where: { id } });
-    return count > 0;
+  async findById(id: number): Promise<Event | null> {
+    return this.ormRepo.findOne({ where: { id } });
   }
 
   private mapRawToItem(raw: any): EventListItem {

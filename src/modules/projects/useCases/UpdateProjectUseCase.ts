@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { IProjectRepository } from "../repositories/IProjectRepository";
 import { IProjectTypeRepository } from "../../projectTypes/repositories/IProjectTypeRepository";
 import { IResearchAreaRepository } from "../../researchAreas/repositories/IResearchAreaRepository";
@@ -41,21 +42,26 @@ export class UpdateProjectUseCase {
     private memberRepository: IMemberRepository
   ) {}
 
-  async execute({
-    id,
-    project_type_id,
-    name,
-    description,
-    status,
-    begin_date,
-    end_date,
-    research_area_ids = [],
-    member_ids = [],
-  }: IRequest): Promise<void> {
-    const exists = await this.projectRepository.existsById(id);
-    if (!exists) {
+  async execute(
+    {
+      id,
+      project_type_id,
+      name,
+      description,
+      status,
+      begin_date,
+      end_date,
+      research_area_ids = [],
+      member_ids = [],
+    }: IRequest,
+    user: AuthenticatedUser
+  ): Promise<void> {
+    const project = await this.projectRepository.findById(id);
+    if (!project) {
       throw new AppError("Project not found", 404, "PROJECT_NOT_FOUND");
     }
+
+    ensureCanManage(user, project.created_by);
 
     const type = await this.projectTypeRepository.findById(project_type_id);
     if (!type) {
