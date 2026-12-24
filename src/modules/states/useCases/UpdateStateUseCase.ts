@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { State } from "../entities/State";
 import { IStatesRepository } from "../repositories/IStatesRepository";
 
@@ -15,11 +16,13 @@ export class UpdateStateUseCase {
     private statesRepository: IStatesRepository
   ) {}
 
-  async execute({ id, name }: IRequest): Promise<State> {
+  async execute({ id, name }: IRequest, user: AuthenticatedUser): Promise<State> {
     const state = await this.statesRepository.findById(id);
     if (!state) {
       throw new AppError("State not found", 404, "STATE_NOT_FOUND");
     }
+
+    ensureCanManage(user, state.created_by);
 
     const normalized = name.trim();
 

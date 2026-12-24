@@ -25,9 +25,10 @@ export interface ICreateAddressDTO {
   number: number;
   cep: string;
   complement?: string;
+  created_by: number;
 }
 
-export interface IUpdateAddressDTO extends ICreateAddressDTO {
+export interface IUpdateAddressDTO extends Omit<ICreateAddressDTO, "created_by"> {
   id: number;
 }
 

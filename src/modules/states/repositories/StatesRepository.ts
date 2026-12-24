@@ -16,8 +16,8 @@ export class StatesRepository implements IStatesRepository {
     this.ormRepo = AppDataSource.getRepository(State);
   }
 
-  async create({ name }: ICreateStateDTO): Promise<State> {
-    const state = this.ormRepo.create({ name });
+  async create(data: ICreateStateDTO): Promise<State> {
+    const state = this.ormRepo.create(data);
     return this.ormRepo.save(state);
   }
 
@@ -32,6 +32,7 @@ export class StatesRepository implements IStatesRepository {
       : {};
 
     const [data, total] = await this.ormRepo.findAndCount({
+      select: { id: true, name: true },
       where,
       order: { name: "ASC" },
       skip,

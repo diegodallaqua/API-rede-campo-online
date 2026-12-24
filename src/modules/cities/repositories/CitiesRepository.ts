@@ -17,8 +17,8 @@ export class CityRepository implements ICityRepository {
     this.ormRepo = AppDataSource.getRepository(City);
   }
 
-  async create({ state_id, name }: ICreateCityDTO): Promise<City> {
-    const city = this.ormRepo.create({ state_id, name });
+  async create(data: ICreateCityDTO): Promise<City> {
+    const city = this.ormRepo.create(data);
     return this.ormRepo.save(city);
   }
 

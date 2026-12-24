@@ -7,7 +7,7 @@ export class UpdateOrganizationController {
     const id = Number(req.params.id);
 
     const useCase = container.resolve(UpdateOrganizationUseCase);
-    const org = await useCase.execute({ id, ...req.body });
+    const org = await useCase.execute({ id, ...req.body }, req.user!);
 
     return res.json(org);
   }

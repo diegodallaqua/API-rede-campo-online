@@ -1,5 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { AppError } from "../../../shared/errors/AppError";
+import { AuthenticatedUser, ensureCanManage } from "../../../shared/auth/permissions";
 import { Address } from "../entities/Address";
 import { IAddressRepository, IUpdateAddressDTO } from "../repositories/IAddressRepository";
 import { ICityRepository } from "../../cities/repositories/ICityRepository";
@@ -14,11 +15,13 @@ export class UpdateAddressUseCase {
     private cityRepository: ICityRepository
   ) {}
 
-  async execute(data: IUpdateAddressDTO): Promise<Address> {
+  async execute(data: IUpdateAddressDTO, user: AuthenticatedUser): Promise<Address> {
     const existing = await this.addressRepository.findById(data.id);
     if (!existing) {
       throw new AppError("Address not found", 404, "ADDRESS_NOT_FOUND");
     }
+
+    ensureCanManage(user, existing.created_by);
 
     const city = await this.cityRepository.findById(data.city_id);
     if (!city) {

@@ -29,9 +29,10 @@ export interface ICreateOrganizationDTO {
   address_id: number;
   name: string;
   logo: string;
+  created_by: number;
 }
 
-export interface IUpdateOrganizationDTO extends ICreateOrganizationDTO {
+export interface IUpdateOrganizationDTO extends Omit<ICreateOrganizationDTO, "created_by"> {
   id: number;
 }
 

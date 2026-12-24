@@ -7,7 +7,7 @@ export class DeleteOrganizationController {
     const id = Number(req.params.id);
 
     const useCase = container.resolve(DeleteOrganizationUseCase);
-    await useCase.execute(id);
+    await useCase.execute(id, req.user!);
 
     return res.status(204).send();
   }

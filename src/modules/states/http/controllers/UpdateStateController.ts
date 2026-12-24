@@ -8,7 +8,7 @@ export class UpdateStateController {
     const { name } = req.body;
 
     const useCase = container.resolve(UpdateStateUseCase);
-    const state = await useCase.execute({ id, name });
+    const state = await useCase.execute({ id, name }, req.user!);
 
     return res.json(state);
   }

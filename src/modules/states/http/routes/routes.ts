@@ -14,8 +14,6 @@ const listController = new ListStatesController();
 const updateController = new UpdateStateController();
 const deleteController = new DeleteStateController();
 
-statesRoutes.get("/", listController.handle);
-
 statesRoutes.get(
   "/",
   celebrate({
