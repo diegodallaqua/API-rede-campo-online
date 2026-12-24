@@ -100,9 +100,8 @@ export class MemberRepository implements IMemberRepository {
 
     const trimmed = search?.trim();
     if (trimmed) {
-      const digits = trimmed.replace(/\D/g, "");
       qb.andWhere(
-        "(m.name LIKE :s OR m.email LIKE :s OR r.name LIKE :s OR o.name LIKE :s)",
+        "(m.name LIKE :s OR r.name LIKE :s OR o.name LIKE :s)",
         { s: `%${trimmed}%` }
       );
     }

@@ -31,11 +31,6 @@ export class CreateMemberUseCase {
     const emailExists = await this.memberRepository.findByEmail(email);
     if (emailExists) throw new AppError("Email already in use", 409, "EMAIL_CONFLICT");
 
-    const passwordHash =
-      data.password && data.password.trim().length >= 8
-        ? await hash(data.password.trim(), 10)
-        : null;
-
     await this.memberRepository.create({
       ...data,
       name,
@@ -45,7 +40,7 @@ export class CreateMemberUseCase {
       linked_in_url: data.linked_in_url?.trim() ?? null,
       instagram_url: data.instagram_url?.trim() ?? null,
       profile_picture: data.profile_picture?.trim() ?? null,
-      password: passwordHash,
+      password: data.password ? await hash(data.password, 10) : null,
     });
   }
 }

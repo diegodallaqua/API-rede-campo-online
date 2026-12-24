@@ -7,6 +7,7 @@ type IRequest = {
   take: number;
   member_role_id?: number;
   organization_id?: number;
+  show_email: boolean;
 };
 
 @injectable()
@@ -22,7 +23,7 @@ export class ListMembersUseCase {
 
     const skip = (safePage - 1) * safeTake;
 
-    return this.memberRepository.findAll({
+    const result = await this.memberRepository.findAll({
       search: params.search,
       page: safePage,
       skip,
@@ -30,5 +31,9 @@ export class ListMembersUseCase {
       member_role_id: params.member_role_id,
       organization_id: params.organization_id,
     });
+
+    if (params.show_email) return result;
+
+    return { ...result, data: result.data.map(({ email, ...member }) => member) };
   }
 }
