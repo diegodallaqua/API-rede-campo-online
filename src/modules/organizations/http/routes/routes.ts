@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { celebrate, Joi, Segments } from "celebrate";
 import { isAuthenticated } from "../../../../shared/infra/http/middlewares/isAuthenticated";
+import { httpUrl } from "../../../../shared/infra/http/validators/httpUrl";
 
 import { CreateOrganizationController } from "../controllers/CreateOrganizationController";
 import { ListOrganizationsController } from "../controllers/ListOrganizationsController";
@@ -35,7 +36,7 @@ organizationsRoutes.post(
     [Segments.BODY]: Joi.object({
       address_id: Joi.number().integer().positive().required(),
       name: Joi.string().trim().min(2).max(180).required(),
-      logo: Joi.string().trim().min(2).max(255).required(),
+      logo: httpUrl.required(),
     }),
   }),
   createController.handle
@@ -50,7 +51,7 @@ organizationsRoutes.put(
     [Segments.BODY]: Joi.object({
       address_id: Joi.number().integer().positive().required(),
       name: Joi.string().trim().min(2).max(180).required(),
-      logo: Joi.string().trim().min(2).max(255).required(),
+      logo: httpUrl.required(),
     }),
   }),
   updateController.handle
