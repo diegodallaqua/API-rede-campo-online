@@ -7,6 +7,7 @@ import {
   Index,
 } from "typeorm";
 import { Project } from "../../projects/entities/Project";
+import { Member } from "../../members/entities/Member";
 
 @Entity("publication")
 @Index(["title"])
@@ -34,4 +35,11 @@ export class Publication {
   @ManyToOne(() => Project, { onDelete: "SET NULL", onUpdate: "CASCADE", nullable: true })
   @JoinColumn({ name: "project_id" })
   project?: Project | null;
+
+  @Column({ type: "int", nullable: true })
+  created_by!: number | null;
+
+  @ManyToOne(() => Member, { onDelete: "SET NULL", onUpdate: "CASCADE", nullable: true })
+  @JoinColumn({ name: "created_by" })
+  creator?: Member | null;
 }

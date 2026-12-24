@@ -8,6 +8,7 @@ import {
 } from "typeorm";
 import { Address } from "../../addresses/entities/Address";
 import { Project } from "../../projects/entities/Project";
+import { Member } from "../../members/entities/Member";
 
 @Entity("event")
 @Index(["project_id"])
@@ -41,4 +42,11 @@ export class Event {
 
   @Column({ type: "varchar", length: 255, nullable: true })
   registration_url?: string | null;
+
+  @Column({ type: "int", nullable: true })
+  created_by!: number | null;
+
+  @ManyToOne(() => Member, { onDelete: "SET NULL", onUpdate: "CASCADE", nullable: true })
+  @JoinColumn({ name: "created_by" })
+  creator?: Member | null;
 }
